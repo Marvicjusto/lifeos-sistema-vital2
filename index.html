@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>LifeOS</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☀️</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            },
+            colors: {
+              sys: {
+                bg: '#f8fafc', // Light Slate
+                panel: 'rgba(255, 255, 255, 0.75)', // White Glass
+                border: 'rgba(203, 213, 225, 0.6)', // Slate-300 transparent
+                text: '#0f172a', // Slate-900
+                textSec: '#64748b', // Slate-500
+                accent: '#0ea5e9', // Sky blue
+                success: '#10b981',
+                warning: '#f59e0b',
+                danger: '#ef4444',
+              }
+            },
+            animation: {
+              'fade-in': 'fadeIn 0.5s ease-out',
+              'rainbow': 'rainbow 3s linear infinite',
+              'rainbow-fast': 'rainbow 0.5s linear infinite',
+              'dopamine-pop': 'pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+              'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+              'heartbeat': 'heartbeat 2s ease-in-out infinite both',
+              'spin-slow': 'spin 4s linear infinite',
+              'fire': 'fire 3s ease infinite',
+            },
+            keyframes: {
+              fadeIn: {
+                '0%': { opacity: '0', transform: 'translateY(10px)' },
+                '100%': { opacity: '1', transform: 'translateY(0)' },
+              },
+              fire: {
+                '0%': { backgroundPosition: '0% 50%' },
+                '50%': { backgroundPosition: '100% 50%' },
+                '100%': { backgroundPosition: '0% 50%' },
+              },
+              rainbow: {
+                '0%, 100%': { borderColor: '#ef4444' }, // Red
+                '16%': { borderColor: '#f59e0b' }, // Orange
+                '32%': { borderColor: '#10b981' }, // Green
+                '48%': { borderColor: '#0ea5e9' }, // Blue
+                '64%': { borderColor: '#6366f1' }, // Indigo
+                '80%': { borderColor: '#d946ef' }, // Pink
+              },
+              pop: {
+                '0%': { transform: 'scale(1)' },
+                '50%': { transform: 'scale(1.05)' },
+                '100%': { transform: 'scale(1)' }
+              },
+              shake: {
+                '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+              },
+              heartbeat: {
+                '0%': { borderColor: 'rgba(239, 68, 68, 0.6)', boxShadow: '0 0 0 0 rgba(239, 68, 68, 0)' },
+                '50%': { borderColor: 'rgba(239, 68, 68, 1)', boxShadow: '0 0 20px 0 rgba(239, 68, 68, 0.5)' },
+                '100%': { borderColor: 'rgba(239, 68, 68, 0.6)', boxShadow: '0 0 0 0 rgba(239, 68, 68, 0)' }
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      html, body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overscroll-behavior: none; /* Prevent rubber banding on mobile */
+      }
+      body {
+        background-color: #f8fafc;
+        background-image: 
+          radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.08) 0px, transparent 50%),
+          radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 50%),
+          radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.05) 0px, transparent 50%);
+        background-attachment: fixed;
+        color: #0f172a;
+      }
+      
+      .glass-panel {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0,0,0,0.02);
+      }
+
+      .glass-input {
+        background: rgba(255, 255, 255, 0.5);
+        border: 1px solid rgba(203, 213, 225, 0.5);
+        color: #0f172a;
+      }
+      
+      .glass-input:focus {
+        border-color: #0ea5e9;
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+      }
+      
+      .glass-input::placeholder {
+        color: #94a3b8;
+      }
+
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent; 
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1; 
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8; 
+      }
+
+      /* Hide Scrollbar Utility */
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;  /* IE and Edge */
+        scrollbar-width: none;  /* Firefox */
+      }
+
+      /* Rotating Golden Border Effect */
+      .legendary-border {
+        position: relative;
+        overflow: hidden; 
+        z-index: 0;
+      }
+      /* Rotating gradient layer */
+      .legendary-border::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 500%; /* Large enough to cover rectangular diagonals */
+        height: 500%;
+        background: conic-gradient(from 0deg, transparent 0deg, #fcd34d 20deg, #f59e0b 50deg, transparent 90deg);
+        transform: translate(-50%, -50%);
+        animation: spin 4s linear infinite;
+        z-index: -2;
+      }
+      /* Inner mask to create the border look */
+      .legendary-border::after {
+        content: "";
+        position: absolute;
+        inset: 3px; /* Border thickness */
+        background: #ffffff; /* Or match theme */
+        border-radius: inherit;
+        z-index: -1;
+      }
+      
+      /* Ensure content sits above the mask */
+      .legendary-content {
+        position: relative;
+        z-index: 10;
+      }
+
+/* Numeric Inputs Cleanup */
+      input[type=number]::-webkit-inner-spin-button, 
+      input[type=number]::-webkit-outer-spin-button { 
+        -webkit-appearance: none; 
+        margin: 0; 
+      } 
+      input[type=number] {
+        -moz-appearance: textfield;
+      }
+
+      /* Horizontal text fade instead of ellipsis */
+      .text-fade-right {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        -webkit-mask-image: linear-gradient(to right, black 65%, transparent 100%);
+        mask-image: linear-gradient(to right, black 65%, transparent 100%);
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react-dom": "https://esm.sh/react-dom@^19.2.3",
+    "@google/genai": "https://esm.sh/@google/genai@^1.34.0",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3",
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
