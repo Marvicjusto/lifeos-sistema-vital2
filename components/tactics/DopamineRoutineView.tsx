@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  Flame, Check, Play, Settings, X, Zap, Smartphone, Coffee, Plus, Bell, RefreshCw
+  Flame, Check, Play, Settings, X, Zap, Smartphone, Coffee, Plus, RefreshCw, Target
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LifeGameHook } from '../../hooks/useLifeGame';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { SoundService } from '../../services/soundService';
+import { getRoutineStepStyle } from '../../utils/routineIcons';
+import { PriorityPlanner } from './PriorityPlanner';
 
 interface DopamineRoutineViewProps {
   game: LifeGameHook;
@@ -75,11 +77,17 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
      setRoutineCustomSteps(routine.customSteps.filter(s => s.id !== id));
   };
 
+  const topUrgentBlock = useMemo(() => {
+    const todayBlocks = state.taskBlocks.filter(b => b.section === 'TODAY');
+    if (todayBlocks.length === 0) return null;
+    return todayBlocks.sort((a, b) => (a.priorityLevel || 99) - (b.priorityLevel || 99))[0];
+  }, [state.taskBlocks]);
+
   if (routine.phase === 'IDLE' || isConfigOpen) {
     return (
       <div className="flex flex-col h-full items-center justify-center p-6 animate-fade-in text-center max-w-2xl mx-auto">
-         <div className="w-24 h-24 bg-gradient-to-br from-amber-400 to-orange-600 rounded-full flex items-center justify-center shadow-xl shadow-orange-500/30 mb-8 animate-bounce-subtle">
-            <Flame className="w-12 h-12 text-white" />
+         <div className="w-32 h-32 bg-gradient-to-br from-amber-400 to-orange-600 rounded-full flex items-center justify-center shadow-2xl shadow-orange-500/30 mb-8 animate-bounce-subtle">
+            <Flame className="w-16 h-16 text-white" />
          </div>
          <h2 className="text-4xl font-black text-slate-800 uppercase tracking-tight mb-2">Rutina de Poder</h2>
          <p className="text-slate-500 mb-8 font-medium">Configura tus pasos iniciales y arranca el motor dopamínico.</p>
@@ -91,29 +99,36 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
             </div>
             
             <div className="space-y-3 mb-4">
-               {routine.customSteps.map(step => (
-                  <div key={step.id} className="flex items-center gap-3 bg-slate-50 px-4 py-3 rounded-2xl border border-slate-100 group">
-                     <span className="flex-1 font-bold text-slate-700">{step.label}</span>
-                     <button onClick={() => handleRemoveStep(step.id)} className="opacity-0 group-hover:opacity-100 p-2 text-rose-400 hover:text-rose-600 transition-all"><X className="w-4 h-4" /></button>
+               {routine.customSteps.map(step => {
+                  const style = getRoutineStepStyle(step.label);
+                  const Icon = style.icon;
+                  return (
+                  <div key={step.id} className={`flex items-center gap-3 px-4 py-3 rounded-2xl border transition-all group ${style.bgLightClass} ${style.borderClass}`}>
+                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${style.bgClass} text-white`}>
+                       <Icon className="w-4 h-4" />
+                     </div>
+                     <span className={`flex-1 font-bold ${style.textClass}`}>{step.label}</span>
+                     <button onClick={() => handleRemoveStep(step.id)} className={`opacity-0 group-hover:opacity-100 p-2 transition-all ${style.textClass} hover:opacity-70`}><X className="w-4 h-4" /></button>
                   </div>
-               ))}
+                  );
+               })}
             </div>
 
             <div className="flex gap-2">
                <input 
                   value={newStepText} onChange={e => setNewStepText(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddStep()}
                   placeholder="Añadir paso (ej. Bañarme)..."
-                  className="flex-1 bg-slate-50 border border-slate-200 px-4 py-3 rounded-2xl font-bold text-slate-700 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
+                  className="flex-1 bg-slate-50 border border-slate-200 px-4 py-3 rounded-2xl font-bold text-slate-700 outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
                />
-               <button onClick={handleAddStep} className="w-12 h-12 bg-slate-900 text-white rounded-2xl flex items-center justify-center hover:bg-slate-800"><Plus className="w-5 h-5" /></button>
+               <button onClick={handleAddStep} className="w-12 h-12 bg-slate-900 text-white rounded-2xl flex items-center justify-center hover:bg-slate-800 active:scale-95 transition-transform"><Plus className="w-5 h-5" /></button>
             </div>
          </div>
 
          <button 
            onClick={() => { setIsConfigOpen(false); startRoutinePrep(); }}
-           className="w-full py-6 bg-slate-900 hover:bg-black text-white rounded-[32px] font-black uppercase tracking-widest text-lg shadow-2xl active:scale-95 transition-all flex items-center justify-center gap-3"
+           className="w-full py-6 bg-slate-900 hover:bg-black text-white rounded-[32px] font-black uppercase tracking-widest text-lg shadow-2xl shadow-slate-900/30 active:scale-95 transition-all flex items-center justify-center gap-3"
          >
-            <Play className="w-6 h-6 text-amber-400" />
+            <Play className="w-6 h-6 text-amber-400 fill-current" />
             INICIAR RUTINA
          </button>
       </div>
@@ -127,52 +142,73 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
               <motion.div className="h-full bg-orange-500" initial={{ width: 0 }} animate={{ width: `${(routine.customSteps.filter(s => s.isCompleted).length / routine.customSteps.length) * 100}%` }} />
            </div>
            
-           <h2 className="text-3xl font-black text-slate-800 uppercase tracking-tight mt-8 mb-2">Preparación</h2>
-           <p className="text-slate-500 mb-8 font-medium">Completa estos pasos para activar tu mente.</p>
+           <h2 className="text-4xl font-black text-slate-800 uppercase tracking-tight mt-8 mb-2">Activación</h2>
+           <p className="text-slate-500 mb-8 font-bold">Completa la secuencia de inicio.</p>
 
            <div className="space-y-4 flex-1">
-              {routine.customSteps.map(step => (
+              {routine.customSteps.map(step => {
+                 const style = getRoutineStepStyle(step.label);
+                 const Icon = style.icon;
+                 
+                 return (
                  <motion.button 
                     key={step.id}
+                    layout
                     whileTap={{ scale: 0.95 }}
-                    onClick={() => { SoundService.play('CLICK'); toggleRoutineStep(step.id); }}
-                    className={`w-full text-left p-6 rounded-[32px] border-2 transition-all flex items-center justify-between ${step.isCompleted ? 'bg-orange-500 border-orange-500 text-white shadow-lg shadow-orange-500/30' : 'bg-white border-slate-200 text-slate-700'}`}
+                    onClick={() => { SoundService.play('SUCCESS'); toggleRoutineStep(step.id); }}
+                    className={`w-full text-left p-6 rounded-[2rem] border-2 transition-all flex items-center gap-4 ${
+                      step.isCompleted 
+                        ? `bg-gradient-to-r ${style.gradient} border-transparent text-white shadow-xl ${style.shadowClass}` 
+                        : `bg-white border-slate-200 text-slate-700 hover:${style.bgLightClass}`
+                    }`}
                  >
-                    <span className="text-xl font-black">{step.label}</span>
-                    <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center ${step.isCompleted ? 'border-white bg-white/20' : 'border-slate-300'}`}>
-                       {step.isCompleted && <Check className="w-4 h-4 text-white" />}
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${step.isCompleted ? 'bg-white/20' : style.bgLightClass + ' ' + style.textClass}`}>
+                       {step.isCompleted ? <Check className="w-6 h-6" strokeWidth={3} /> : <Icon className="w-6 h-6" />}
                     </div>
+                    <span className="text-xl font-black flex-1">{step.label}</span>
                  </motion.button>
-              ))}
+                 );
+              })}
            </div>
-           <button onClick={abortRoutine} className="w-full py-4 text-slate-400 font-bold uppercase tracking-widest text-xs mt-4">Cancelar Rutina</button>
+           <button onClick={abortRoutine} className="w-full py-4 text-slate-400 hover:text-slate-600 font-bold uppercase tracking-widest text-xs mt-4 transition-colors">Abortar Secuencia</button>
         </div>
      );
   }
 
   if (routine.phase === 'MOBILE_SPRINT') {
      return (
-        <div className="flex flex-col h-full p-6 items-center justify-center animate-fade-in bg-slate-900 text-white text-center relative overflow-hidden">
-           <div className="absolute inset-0 bg-gradient-to-br from-indigo-900 to-slate-900 pointer-events-none opacity-50" />
-           <div className="relative z-10 w-full max-w-md mx-auto">
-              <div className="w-20 h-20 bg-indigo-500/20 text-indigo-400 rounded-full flex items-center justify-center mx-auto mb-6 ring-4 ring-indigo-500/30 animate-pulse">
-                 <Zap className="w-10 h-10" />
-              </div>
-              <h2 className="text-3xl font-black uppercase tracking-tight mb-2">Sprint de 10 min</h2>
-              <p className="text-indigo-200 mb-12 font-medium">¡Ataca la tarea más difícil de tu lista ahora mismo!</p>
+        <div className="flex flex-col h-[100dvh] w-full bg-[#fdfbf2] animate-fade-in relative overflow-hidden">
+           {/* FLOATING SPRINT TIMER OVERLAY */}
+           <div className="absolute top-4 left-4 right-4 z-50 pointer-events-none">
+             <div className="bg-gradient-to-r from-orange-600 to-amber-600 text-white rounded-3xl p-4 flex items-center justify-between shadow-2xl shadow-orange-500/40 pointer-events-auto border border-orange-400">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center animate-pulse">
+                    <Zap className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-black text-sm uppercase tracking-widest">Organiza tu día</h3>
+                    <p className="text-orange-100 text-xs font-bold">Usa la Planificación Élite</p>
+                  </div>
+                </div>
+                <div className="text-3xl font-black font-mono tracking-tighter tabular-nums drop-shadow-md">
+                   {formatTime(sprintSecs)}
+                </div>
+             </div>
+           </div>
 
-              <div className="text-8xl font-black font-mono tracking-tighter mb-12 text-transparent bg-clip-text bg-gradient-to-b from-white to-indigo-200 drop-shadow-2xl">
-                 {formatTime(sprintSecs)}
-              </div>
+           {/* MAIN PRIORITY PLANNER EMBED */}
+           <div className="flex-1 pt-24 pb-20 overflow-y-auto">
+             <PriorityPlanner game={game} />
+           </div>
 
-              <div className="flex flex-col gap-4">
-                 <button onClick={completeSprint} className="w-full py-6 bg-indigo-500 hover:bg-indigo-400 text-white rounded-[32px] font-black uppercase tracking-widest text-lg shadow-xl shadow-indigo-500/30 transition-all active:scale-95">
-                    ¡Lo logré!
-                 </button>
-                 <button onClick={skipSprint} className="w-full py-4 text-slate-400 hover:text-white font-bold uppercase tracking-widest text-xs transition-colors">
-                    Saltar sprint
-                 </button>
-              </div>
+           {/* FLOATING ACTION BUTTONS */}
+           <div className="absolute bottom-6 left-6 right-6 flex gap-3 z-50">
+              <button onClick={skipSprint} className="py-4 px-6 bg-white border-2 border-slate-200 text-slate-500 rounded-2xl font-bold uppercase tracking-widest text-xs transition-all active:bg-slate-50">
+                 Saltar
+              </button>
+              <button onClick={completeSprint} className="flex-1 py-4 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest text-sm shadow-xl shadow-slate-900/30 active:scale-95 transition-all">
+                 ¡Listo, todo en orden!
+              </button>
            </div>
         </div>
      );
@@ -180,15 +216,23 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
 
   if (routine.phase === 'MOBILE_DISCONNECT') {
      return (
-        <div className="flex flex-col h-full p-6 items-center justify-center animate-fade-in bg-amber-500 text-white text-center">
-           <div className="w-32 h-32 bg-white/20 rounded-[40px] flex items-center justify-center mb-8 animate-bounce">
-              <Smartphone className="w-16 h-16 text-white" />
-           </div>
-           <h2 className="text-4xl font-black uppercase tracking-tight mb-4">Desconexión</h2>
-           <p className="text-amber-100 text-lg mb-12 max-w-sm">Revisa rápidamente WhatsApp y ajusta tu lista. Luego, pon tu celular en silencio y déjalo lejos.</p>
+        <div className="flex flex-col h-full p-6 items-center justify-center animate-fade-in bg-gradient-to-br from-indigo-600 to-violet-800 text-white text-center">
+           <motion.div 
+             animate={{ y: [0, -20, 0] }} 
+             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+             className="w-40 h-40 bg-white/10 backdrop-blur-md rounded-[3rem] border border-white/20 flex items-center justify-center mb-12 shadow-2xl"
+           >
+              <Smartphone className="w-20 h-20 text-white opacity-80" />
+           </motion.div>
+           
+           <h2 className="text-5xl font-black uppercase tracking-tight mb-6">Desconexión</h2>
+           <p className="text-indigo-100 text-xl mb-12 max-w-sm font-medium leading-relaxed">
+              Es momento de dejar el celular. Ponlo en silencio total, aléjalo de tu vista y dirígete a la PC para iniciar el Bloque Profundo.
+           </p>
 
-           <button onClick={confirmDisconnect} className="w-full max-w-sm py-6 bg-white text-amber-600 rounded-[32px] font-black uppercase tracking-widest text-xl shadow-2xl active:scale-95 transition-all">
-              Voy a la PC
+           <button onClick={confirmDisconnect} className="w-full max-w-sm py-6 bg-white text-indigo-600 rounded-[32px] font-black uppercase tracking-widest text-xl shadow-2xl shadow-indigo-900/50 active:scale-95 transition-all flex items-center justify-center gap-3">
+              <Target className="w-6 h-6" />
+              Estoy en la PC
            </button>
         </div>
      );
@@ -200,51 +244,83 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
      const progress = ((maxSecs - focusSecs) / maxSecs) * 100;
      
      return (
-        <div className="flex flex-col h-full p-8 animate-fade-in relative max-w-4xl mx-auto w-full">
-           <div className="flex items-center justify-between mb-12">
-              <div className="flex items-center gap-4">
-                 <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg ${isRest ? 'bg-emerald-500' : 'bg-indigo-600'}`}>
-                    {isRest ? <Coffee className="w-7 h-7 text-white" /> : <Flame className="w-7 h-7 text-white" />}
-                 </div>
-                 <div>
-                    <h2 className="text-3xl font-black text-slate-800 uppercase tracking-tight">
-                       {isRest ? 'Descanso' : `Bloque Profundo ${Math.floor(routine.focusSegment/2) + 1}/3`}
-                    </h2>
-                    <p className="text-slate-500 font-bold uppercase tracking-widest text-xs">Mantén el enfoque en la Planificación de Élite</p>
-                 </div>
-              </div>
-              <button onClick={abortRoutine} className="p-3 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all">
-                 <X className="w-6 h-6" />
-              </button>
-           </div>
+        <div className="flex flex-col h-[100dvh] w-full bg-slate-950 text-white animate-fade-in relative overflow-hidden">
+           {/* IMMERSIVE BACKGROUND */}
+           <div className={`absolute inset-0 opacity-20 pointer-events-none transition-colors duration-1000 ${isRest ? 'bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-500 via-slate-950 to-slate-950' : 'bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-600 via-slate-950 to-slate-950'}`} />
 
-           <div className="flex-1 flex flex-col items-center justify-center">
-              <div className="text-[12rem] font-black font-mono tracking-tighter leading-none text-slate-900 mb-12">
-                 {formatTime(focusSecs)}
-              </div>
+           <div className="relative z-10 flex flex-col h-full p-8 max-w-6xl mx-auto w-full">
+             <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-4">
+                   <div className={`w-16 h-16 rounded-[2rem] flex items-center justify-center shadow-2xl ${isRest ? 'bg-emerald-500 shadow-emerald-500/20' : 'bg-indigo-600 shadow-indigo-600/20'}`}>
+                      {isRest ? <Coffee className="w-8 h-8 text-white" /> : <Flame className="w-8 h-8 text-white" />}
+                   </div>
+                   <div>
+                      <h2 className="text-4xl font-black text-white uppercase tracking-tight">
+                         {isRest ? 'Descanso' : `Bloque Profundo ${Math.floor(routine.focusSegment/2) + 1}/3`}
+                      </h2>
+                      <p className={`font-black uppercase tracking-widest text-sm mt-1 ${isRest ? 'text-emerald-400' : 'text-indigo-400'}`}>
+                        {isRest ? 'Relaja la mente y estírate' : 'Enfoque absoluto'}
+                      </p>
+                   </div>
+                </div>
+                <button onClick={abortRoutine} className="p-4 text-slate-500 hover:text-rose-500 bg-white/5 hover:bg-rose-500/10 rounded-2xl transition-all">
+                   <X className="w-8 h-8" />
+                </button>
+             </div>
 
-              {/* DOPAMINE PROGRESS BAR */}
-              <div className="w-full max-w-2xl h-6 bg-slate-100 rounded-full overflow-hidden shadow-inner p-1">
-                 <motion.div 
-                    initial={{ width: 0 }}
-                    animate={{ width: `${progress}%` }}
-                    className={`h-full rounded-full relative overflow-hidden ${isRest ? 'bg-gradient-to-r from-emerald-400 to-teal-400' : 'bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500'}`}
-                 >
-                    <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPjxyZWN0IHdpZHRoPSI0IiBoZWlnaHQ9IjQiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIi8+PC9zdmc+')] opacity-50" />
-                 </motion.div>
-              </div>
-              <div className="mt-4 flex gap-2">
-                 {[0,1,2].map(i => (
-                    <div key={i} className={`w-3 h-3 rounded-full ${Math.floor(routine.focusSegment/2) > i ? 'bg-indigo-500' : Math.floor(routine.focusSegment/2) === i ? 'bg-indigo-500 animate-pulse' : 'bg-slate-200'}`} />
-                 ))}
-              </div>
-           </div>
+             <div className="flex-1 flex flex-col items-center justify-center text-center">
+                {/* CURRENT URGENT TASK TAKEOVER */}
+                {!isRest && topUrgentBlock && (
+                  <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-12">
+                     <span className="text-indigo-400 font-black uppercase tracking-[0.3em] text-sm mb-4 block">Misión Actual (Prioridad #1)</span>
+                     <h1 className="text-6xl md:text-8xl font-black text-white leading-tight tracking-tighter max-w-4xl mx-auto">
+                        {topUrgentBlock.title}
+                     </h1>
+                  </motion.div>
+                )}
+                
+                {!isRest && !topUrgentBlock && (
+                  <div className="mb-12 text-slate-500 font-black uppercase tracking-widest">
+                    No hay tareas marcadas para hoy. ¡Aún así puedes enfocarte!
+                  </div>
+                )}
 
-           <div className="mt-12 flex justify-center">
-              <button onClick={nextFocusSegment} className="py-4 px-8 bg-slate-100 text-slate-500 hover:bg-slate-200 rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center gap-2">
-                 <RefreshCw className="w-4 h-4" />
-                 Avanzar fase manualmente
-              </button>
+                {isRest && (
+                  <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="mb-12">
+                     <h1 className="text-6xl md:text-8xl font-black text-emerald-400 leading-tight tracking-tighter">
+                        Respira.
+                     </h1>
+                  </motion.div>
+                )}
+
+                <div className="text-[15rem] md:text-[20rem] font-black font-mono tracking-tighter leading-none text-white drop-shadow-[0_0_40px_rgba(255,255,255,0.1)]">
+                   {formatTime(focusSecs)}
+                </div>
+
+                {/* DOPAMINE PROGRESS BAR */}
+                <div className="w-full max-w-4xl h-8 bg-white/5 rounded-full overflow-hidden shadow-inner p-1 mt-8">
+                   <motion.div 
+                      initial={{ width: 0 }}
+                      animate={{ width: `${progress}%` }}
+                      className={`h-full rounded-full relative overflow-hidden ${isRest ? 'bg-gradient-to-r from-emerald-400 to-teal-400' : 'bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500'}`}
+                   >
+                      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPjxyZWN0IHdpZHRoPSI0IiBoZWlnaHQ9IjQiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIi8+PC9zdmc+')] opacity-50" />
+                   </motion.div>
+                </div>
+                
+                <div className="mt-8 flex gap-4">
+                   {[0,1,2].map(i => (
+                      <div key={i} className={`w-4 h-4 rounded-full transition-all ${Math.floor(routine.focusSegment/2) > i ? 'bg-indigo-500' : Math.floor(routine.focusSegment/2) === i ? 'bg-indigo-500 animate-pulse scale-150' : 'bg-white/10'}`} />
+                   ))}
+                </div>
+             </div>
+
+             <div className="mt-auto flex justify-center pb-8">
+                <button onClick={nextFocusSegment} className="py-5 px-10 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white rounded-3xl font-black uppercase tracking-widest text-sm transition-all flex items-center gap-3">
+                   <RefreshCw className="w-5 h-5" />
+                   Forzar Avance de Fase
+                </button>
+             </div>
            </div>
         </div>
      );
