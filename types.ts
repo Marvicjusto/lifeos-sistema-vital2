@@ -3,6 +3,30 @@ export type ViewType = 'DASHBOARD' | 'TACTICS' | 'FINANCE' | 'SETTINGS';
 export type DayStatus = 'SLEEPING' | 'ACTIVE' | 'PENDING_CLOSE';
 export type SourceType = string;
 
+export type RoutinePhase = 
+  | 'IDLE' 
+  | 'MOBILE_PREP'
+  | 'MOBILE_SPRINT'
+  | 'MOBILE_DISCONNECT'
+  | 'PC_FOCUS'
+  | 'COMPLETED';
+
+export interface RoutineStep {
+  id: string;
+  label: string;
+  isCompleted: boolean;
+}
+
+export interface DopamineRoutineState {
+  phase: RoutinePhase;
+  customSteps: RoutineStep[];
+  sprintStartTime?: number;
+  focusStartTime?: number;
+  focusSegment: number; // 0=focus1, 1=rest1, 2=focus2, 3=rest2, 4=focus3
+  blocksCompleted: number;
+  streak: number;
+}
+
 export enum Category {
   RESPONSIBILITY = 'RESPONSIBILITY',
   HYGIENE = 'HYGIENE',
@@ -352,4 +376,6 @@ export interface GameState {
   debugDate?: number; // Optional override for date
   // MISSED DAY RECOVERY
   missedDaySnapshot?: MissedDaySnapshot;
+  // DOPAMINE ROUTINE
+  routine?: DopamineRoutineState;
 }

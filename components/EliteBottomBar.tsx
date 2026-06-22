@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Sun, Moon, Clock, Zap, StickyNote } from 'lucide-react';
+import { Sun, Moon, Clock, Zap, StickyNote, Flame } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface TacticalBottomBarProps {
@@ -30,7 +30,7 @@ export const TacticalBottomBar: React.FC<TacticalBottomBarProps> = ({
   const tacticSections = [
     { id: 'TODAY', icon: Sun, label: 'Hoy', activeColor: 'bg-[#f59e0b]' },
     { id: 'POSTPONED', icon: Moon, label: 'Pospuestas', activeColor: 'bg-[#6366F1]' },
-    { id: 'TIMEBLOCKING', icon: Clock, label: 'Agenda', activeColor: 'bg-[#10b981]' },
+    { id: 'ROUTINE', icon: Flame, label: 'Rutina', activeColor: 'bg-[#ea580c]' },
     { id: 'PLANNING', icon: Zap, label: 'Elite', activeColor: 'bg-[#ef4444]' },
     { id: 'NOTES', icon: StickyNote, label: 'Notas', activeColor: 'bg-[#1e293b]' },
   ];

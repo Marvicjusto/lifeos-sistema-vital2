@@ -18,6 +18,7 @@ import { createFinanceActions } from './useFinance';
 import { createConquestActions } from './useConquest';
 import { createSystemActions } from './useSystemActions';
 import { createHistoryActions } from './useHistoryActions';
+import { createRoutineActions } from './useRoutineActions';
 
 export const useLifeGame = () => {
   // --- ESTADO BASE ---
@@ -360,6 +361,11 @@ export const useLifeGame = () => {
     state, setState, habits, dailyFinancials
   }), [state, habits, dailyFinancials]);
 
+  // 6. Rutina Dopamínica
+  const routineActions = useMemo(() => createRoutineActions({
+    state, setState, updateIdentity, createLog
+  }), [state]);
+
   // --- COMPUTED PROPERTIES ---
   const totalAllocatedFunds = useMemo(() => levels.reduce((acc, l) => acc + l.currentAmount, 0), [levels]);
   const totalActiveDebt = useMemo(() => state.debts.reduce((acc, d) => (!d.isPaid ? acc + d.currentBalance : acc), 0), [state.debts]);
@@ -394,6 +400,7 @@ export const useLifeGame = () => {
     ...conquestActions,
     ...systemActions,
     ...historyActions,
+    ...routineActions,
     
     // Global Actions
     updateIdentity, createLog, migrateState, onImportState,

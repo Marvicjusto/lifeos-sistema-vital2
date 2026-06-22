@@ -65,7 +65,7 @@ export const App: React.FC = () => {
     window.addEventListener('blockEditModalChange', handler);
     return () => window.removeEventListener('blockEditModalChange', handler);
   }, []);
-  const [activeSection, setActiveSection] = useState<'TODAY' | 'POSTPONED' | 'COMPLETED' | 'NOTES' | 'TIMEBLOCKING' | 'PLANNING'>(
+  const [activeSection, setActiveSection] = useState<'TODAY' | 'POSTPONED' | 'COMPLETED' | 'NOTES' | 'ROUTINE' | 'PLANNING'>(
     () => (localStorage.getItem('lt_section') as any) || 'TODAY'
   );
 

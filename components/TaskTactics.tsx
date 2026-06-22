@@ -8,13 +8,13 @@ import { TacticalNotes } from './tactics/TacticalNotes';
 import { TaskHistory } from './tactics/TaskHistory';
 import { Clock } from 'lucide-react';
 import { PriorityPlanner } from './tactics/PriorityPlanner';
-import { TimeBlockingView } from './tactics/TimeBlockingView';
+import { DopamineRoutineView } from './tactics/DopamineRoutineView';
 
 interface TaskTacticsProps {
   game: LifeGameHook;
   isCompact?: boolean;
   currentHour?: number;
-  activeSection: 'TODAY' | 'POSTPONED' | 'COMPLETED' | 'NOTES' | 'TIMEBLOCKING' | 'PLANNING';
+  activeSection: 'TODAY' | 'POSTPONED' | 'COMPLETED' | 'NOTES' | 'ROUTINE' | 'PLANNING';
   onSectionChange: (section: string) => void;
 }
 
@@ -286,27 +286,9 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
              <PriorityPlanner game={game} />
           )}
 
-            {activeSection === 'TIMEBLOCKING' && (
-               <TimeBlockingView
-                 blocks={rawTodayBlocks}
-                 timeAgenda={timeAgenda || []}
-                 currentHour={currentHour}
-                 vigorWindows={vigorWindows}
-                 taskPresets={taskPresets || []}
-                 onAddToAgenda={addToAgenda}
-                 onAddBulkToAgenda={onAddBulkToAgenda}
-                 onRemoveFromAgenda={removeFromAgenda}
-                 onUpdateAgendaTask={updateAgendaTask}
-                 onSetVigorWindows={setVigorWindows}
-                 onStartAgendaTimer={startAgendaTimer}
-                 onStopAgendaTimer={stopAgendaTimer}
-                 onClearAgenda={clearAgenda}
-                 onToggleTaskInBlock={(bid, tid) => handleCompleteTask(bid, tid, 0, 0)}
-                 onToggleStageTask={toggleStageTask}
-                 onMoveBlock={moveBlock}
-                 activeFilter={activeFilter}
-               />
-            )}
+          {activeSection === 'ROUTINE' && (
+             <DopamineRoutineView game={game} />
+          )}
        </div>
           </div>
           </div>
