@@ -155,6 +155,12 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
     }
   };
 
+  const handleSkipMission = () => {
+    if (!topUrgentBlock) return;
+    SoundService.play('CLICK');
+    game.moveBlock(topUrgentBlock.id, 'POSTPONED');
+  };
+
   const topUrgentBlock = useMemo(() => {
     const todayBlocks = state.taskBlocks.filter(b => b.section === 'TODAY');
     if (todayBlocks.length === 0) return null;
@@ -238,7 +244,12 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
      const progress = ((maxSecs - prepSecs) / maxSecs) * 100;
 
      return createPortal(
-        <div className={`fixed inset-0 z-[99999] flex flex-col items-center justify-center px-6 py-12 animate-fade-in bg-gradient-to-b ${style.gradient} text-white`}>
+        <motion.div 
+          initial={{ opacity: 0, filter: 'blur(10px)', scale: 0.95 }}
+          animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+          transition={{ duration: 0.4, ease: 'easeOut' }}
+          className={`fixed inset-0 z-[99999] flex flex-col items-center justify-center px-6 py-12 bg-gradient-to-b ${style.gradient} text-white`}
+        >
            
            {/* RESET BUTTON */}
            <button onClick={abortRoutine} className="absolute top-8 right-8 w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-all backdrop-blur-md">
@@ -350,7 +361,7 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
                  ¡Listo, todo en orden!
               </button>
            </div>
-        </div>,
+        </motion.div>,
         document.body
      );
   }
@@ -358,7 +369,11 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
   // --- MOBILE DISCONNECT ---
   if (routine.phase === 'MOBILE_DISCONNECT') {
      return createPortal(
-        <div className="fixed inset-0 z-[99999] p-6 flex items-center justify-center animate-fade-in bg-gradient-to-br from-indigo-600 to-violet-800 text-white text-center">
+        <motion.div 
+          initial={{ opacity: 0, filter: 'blur(10px)' }}
+          animate={{ opacity: 1, filter: 'blur(0px)' }}
+          className="fixed inset-0 z-[99999] p-6 flex items-center justify-center bg-gradient-to-br from-indigo-600 to-violet-800 text-white text-center"
+        >
            <div className="w-full max-w-md mx-auto flex flex-col items-center">
               <motion.div 
                 animate={{ y: [0, -20, 0] }} 
@@ -378,7 +393,7 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
                  Estoy en la PC
               </button>
            </div>
-        </div>,
+        </motion.div>,
         document.body
      );
   }
@@ -404,9 +419,14 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
      }
      
      return createPortal(
-        <div className="fixed inset-0 z-[99999] flex flex-col bg-slate-950 text-white animate-fade-in overflow-hidden">
+        <motion.div 
+           initial={{ opacity: 0, filter: 'blur(10px)', scale: 0.95 }}
+           animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+           transition={{ duration: 0.5, ease: 'easeOut' }}
+           className="fixed inset-0 z-[99999] flex flex-col bg-slate-950 text-white overflow-hidden"
+        >
            {/* IMMERSIVE BACKGROUND */}
-           <div className={`absolute inset-0 opacity-20 pointer-events-none transition-colors duration-1000 ${isRest ? 'bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-500 via-slate-950 to-slate-950' : 'bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-600 via-slate-950 to-slate-950'}`} />
+           <div className={`absolute inset-0 opacity-10 pointer-events-none transition-colors duration-1000 ${isRest ? 'bg-gradient-to-br from-emerald-900 via-slate-950 to-slate-950' : 'bg-gradient-to-br from-indigo-900 via-slate-950 to-slate-950'}`} />
 
            {/* FLOATING HEADER CONTROLS */}
            <div className="absolute top-8 left-8 right-8 z-50 flex items-center justify-between">
@@ -431,11 +451,11 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
            </div>
 
            {/* MAIN FOCUS CENTER */}
-           <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center mt-20 px-8">
+           <div className="relative z-10 flex-1 flex flex-col items-center justify-center mt-24 px-8 pb-32">
               {!isRest && (
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8 w-full max-w-5xl flex flex-col items-center">
-                   <span className="text-indigo-400 font-black uppercase tracking-[0.3em] text-sm md:text-base mb-6 block">Misión Actual (Prioridad #1)</span>
-                   <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white leading-tight tracking-tighter mb-8">
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-4 w-full max-w-5xl flex flex-col items-center text-center">
+                   <span className="text-indigo-400 font-black uppercase tracking-[0.3em] text-sm md:text-base mb-2 block">Misión Actual (Prioridad #1)</span>
+                   <h1 className="text-4xl md:text-6xl lg:text-7xl font-black text-white leading-tight tracking-tighter mb-4">
                       {missionText}
                    </h1>
                    
@@ -473,7 +493,7 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
               )}
 
               {/* TIMER */}
-              <div className={`text-[12rem] md:text-[18rem] lg:text-[22rem] font-black font-mono tracking-tighter leading-none transition-all ${routine.isPaused ? 'text-slate-600 animate-pulse' : 'text-white drop-shadow-[0_0_40px_rgba(255,255,255,0.1)]'}`}>
+              <div className={`text-6xl md:text-8xl lg:text-[9rem] font-black font-mono tracking-tighter leading-none transition-all mt-6 ${routine.isPaused ? 'text-slate-600 animate-pulse' : 'text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.1)]'}`}>
                  {formatTime(focusSecs)}
               </div>
 
@@ -497,25 +517,34 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
            </div>
 
            {/* BOTTOM CONTROLS */}
-           <div className="absolute bottom-8 left-0 right-0 flex justify-center gap-4 z-50">
+           <div className="absolute bottom-8 left-0 right-0 flex justify-center gap-4 z-50 px-4">
               <button 
                 onClick={handlePauseToggle} 
-                className={`py-5 px-10 rounded-[24px] font-black uppercase tracking-widest text-sm transition-all flex items-center gap-3 ${routine.isPaused ? 'bg-white text-slate-900 shadow-2xl scale-105' : 'bg-white/10 text-white hover:bg-white/20 backdrop-blur-md border border-white/10'}`}
+                className={`py-5 px-8 rounded-[24px] font-black uppercase tracking-widest text-sm transition-all flex items-center gap-2 ${routine.isPaused ? 'bg-white text-slate-900 shadow-2xl scale-105' : 'bg-white/10 text-white hover:bg-white/20 backdrop-blur-md border border-white/10'}`}
               >
-                 {routine.isPaused ? <Play className="w-6 h-6 fill-current" /> : <Pause className="w-6 h-6 fill-current" />}
+                 {routine.isPaused ? <Play className="w-5 h-5 fill-current" /> : <Pause className="w-5 h-5 fill-current" />}
                  {routine.isPaused ? 'Reanudar' : 'Pausar'}
               </button>
 
               {!isRest && topUrgentBlock && (
                 <button 
+                  onClick={handleSkipMission} 
+                  className="py-5 px-6 bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white rounded-[24px] border border-white/5 font-black uppercase tracking-widest text-sm transition-all active:scale-95"
+                >
+                   Saltar Misión
+                </button>
+              )}
+
+              {!isRest && topUrgentBlock && (
+                <button 
                   onClick={handleNextMission} 
-                  className="py-5 px-10 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] font-black uppercase tracking-widest text-sm shadow-xl shadow-indigo-600/30 transition-all active:scale-95 flex items-center gap-3"
+                  className="py-5 px-8 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] font-black uppercase tracking-widest text-sm shadow-xl shadow-indigo-600/30 transition-all active:scale-95 flex items-center gap-2"
                 >
                    Misión Cumplida <SkipForward className="w-5 h-5 fill-current" />
                 </button>
               )}
            </div>
-        </div>,
+        </motion.div>,
         document.body
      );
   }

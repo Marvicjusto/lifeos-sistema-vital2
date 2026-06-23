@@ -15,9 +15,12 @@ export const createRoutineActions = ({
     return state.routine || {
       phase: 'IDLE' as RoutinePhase,
       customSteps: [
-         { id: '1', label: 'Beber Agua', isCompleted: false, durationMins: 1 },
-         { id: '2', label: 'Hacer Café', isCompleted: false, durationMins: 5 },
-         { id: '3', label: 'Hacer Ejercicio', isCompleted: false, durationMins: 20 }
+         { id: '1', label: 'Tomar agua', isCompleted: false, durationMins: 2 },
+         { id: '2', label: 'Preparar café', isCompleted: false, durationMins: 5 },
+         { id: '3', label: 'Hacer ejercicio', isCompleted: false, durationMins: 15 },
+         { id: '4', label: 'Servir café', isCompleted: false, durationMins: 2 },
+         { id: '5', label: 'Organizar escritorio', isCompleted: false, durationMins: 3 },
+         { id: '6', label: 'Escribirle a Papu y a Mimui', isCompleted: false, durationMins: 5 }
       ],
       focusSegment: 0,
       blocksCompleted: 0,
