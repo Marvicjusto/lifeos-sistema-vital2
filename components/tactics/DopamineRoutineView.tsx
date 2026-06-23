@@ -130,7 +130,8 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
          { id: '3', label: 'Hacer ejercicio', isCompleted: false, durationMins: 15 },
          { id: '4', label: 'Servir café', isCompleted: false, durationMins: 2 },
          { id: '5', label: 'Organizar escritorio', isCompleted: false, durationMins: 3 },
-         { id: '6', label: 'Escribirle a Papu y a Mimui', isCompleted: false, durationMins: 5 }
+         { id: '6', label: 'Escribirle a Papi', isCompleted: false, durationMins: 5 },
+         { id: '7', label: 'Escribirle a Mami', isCompleted: false, durationMins: 5 }
      ]);
   };
 
@@ -475,11 +476,11 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
                       {missionText}
                    </h1>
                    
-                   {/* SUBTASKS CHECKLIST */}
+                     {/* SUBTASKS CHECKLIST */}
                    {pendingTasks.length > 0 && (
-                     <div className="w-full max-w-2xl bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-sm">
-                       <h3 className="text-left text-xs font-black text-indigo-300 uppercase tracking-widest mb-4">Checklist de Ejecución</h3>
-                       <div className="flex flex-col gap-3">
+                     <div className="w-full max-w-2xl bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-sm flex flex-col max-h-56">
+                       <h3 className="text-left text-xs font-black text-indigo-300 uppercase tracking-widest mb-4 shrink-0">Checklist de Ejecución</h3>
+                       <div className="flex flex-col gap-3 overflow-y-auto custom-scrollbar pr-2 flex-1">
                          {pendingTasks.map((task: any, index: number) => (
                            <button 
                              key={task.id}
@@ -509,8 +510,18 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
               )}
 
               {/* TIMER */}
-              <div className={`text-6xl md:text-8xl lg:text-[9rem] font-black font-mono tracking-tighter leading-none transition-all mt-6 ${routine.isPaused ? 'text-slate-600 animate-pulse' : 'text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.1)]'}`}>
-                 {formatTime(focusSecs)}
+              <div className="relative mt-6 group">
+                <div className={`text-6xl md:text-8xl lg:text-[9rem] font-black font-mono tracking-tighter leading-none transition-all ${routine.isPaused ? 'text-slate-600 animate-pulse' : 'text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.1)]'}`}>
+                   {formatTime(focusSecs)}
+                </div>
+                {/* FAST FORWARD BUTTON */}
+                <button 
+                  onClick={() => game.nextFocusSegment()} 
+                  className="absolute -right-16 top-1/2 -translate-y-1/2 p-3 bg-white/5 hover:bg-white/20 text-slate-500 hover:text-white rounded-full transition-all opacity-0 group-hover:opacity-100"
+                  title="Saltar cronómetro"
+                >
+                  <SkipForward className="w-6 h-6" />
+                </button>
               </div>
 
               {/* PROGRESS */}
@@ -547,7 +558,7 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
                   onClick={handleSkipMission} 
                   className="py-5 px-6 bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white rounded-[24px] border border-white/5 font-black uppercase tracking-widest text-sm transition-all active:scale-95"
                 >
-                   Saltar Misión
+                   Aplazar Misión
                 </button>
               )}
 

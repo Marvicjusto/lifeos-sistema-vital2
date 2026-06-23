@@ -20,7 +20,8 @@ export const createRoutineActions = ({
          { id: '3', label: 'Hacer ejercicio', isCompleted: false, durationMins: 15 },
          { id: '4', label: 'Servir café', isCompleted: false, durationMins: 2 },
          { id: '5', label: 'Organizar escritorio', isCompleted: false, durationMins: 3 },
-         { id: '6', label: 'Escribirle a Papu y a Mimui', isCompleted: false, durationMins: 5 }
+         { id: '6', label: 'Escribirle a Papi', isCompleted: false, durationMins: 5 },
+         { id: '7', label: 'Escribirle a Mami', isCompleted: false, durationMins: 5 }
       ],
       focusSegment: 0,
       blocksCompleted: 0,

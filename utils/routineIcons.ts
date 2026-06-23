@@ -1,4 +1,4 @@
-import { Droplets, Coffee, Dumbbell, Smartphone, Book, Music, Sun, Cloud, Moon, Zap, User, Star, CheckCircle, Activity, Briefcase } from 'lucide-react';
+import { Droplets, Coffee, Dumbbell, Smartphone, Book, Music, Sun, Cloud, Moon, Zap, User, Star, CheckCircle, Activity, Briefcase, Heart, Monitor } from 'lucide-react';
 
 export const getRoutineStepStyle = (label: string) => {
   const lower = label.toLowerCase();
@@ -92,6 +92,40 @@ export const getRoutineStepStyle = (label: string) => {
     };
   }
   
+  if (lower.includes('papi') || lower.includes('papu') || lower.includes('papá')) {
+    return {
+      icon: Heart,
+      bgClass: 'bg-indigo-500',
+      borderClass: 'border-indigo-500',
+      shadowClass: 'shadow-indigo-500/30',
+      gradient: 'from-indigo-400 to-violet-500',
+      textClass: 'text-indigo-500',
+      bgLightClass: 'bg-indigo-50'
+    };
+  }
+  if (lower.includes('mami') || lower.includes('mimui') || lower.includes('mamá')) {
+    return {
+      icon: Heart,
+      bgClass: 'bg-rose-500',
+      borderClass: 'border-rose-500',
+      shadowClass: 'shadow-rose-500/30',
+      gradient: 'from-rose-400 to-pink-600',
+      textClass: 'text-rose-500',
+      bgLightClass: 'bg-rose-50'
+    };
+  }
+  if (lower.includes('organizar') || lower.includes('escritorio') || lower.includes('laptop')) {
+    return {
+      icon: Monitor,
+      bgClass: 'bg-slate-700',
+      borderClass: 'border-slate-700',
+      shadowClass: 'shadow-slate-700/30',
+      gradient: 'from-slate-600 to-slate-800',
+      textClass: 'text-slate-700',
+      bgLightClass: 'bg-slate-100'
+    };
+  }
+  
   // Default fallback colors based on string length to make it somewhat deterministic
   const colors = [
     { bgClass: 'bg-indigo-500', borderClass: 'border-indigo-500', shadowClass: 'shadow-indigo-500/30', gradient: 'from-indigo-400 to-violet-500', textClass: 'text-indigo-500', bgLightClass: 'bg-indigo-50' },
@@ -102,7 +136,7 @@ export const getRoutineStepStyle = (label: string) => {
   const idx = label.length % colors.length;
   
   return {
-    icon: Star,
+    icon: CheckCircle,
     ...colors[idx]
   };
 };
