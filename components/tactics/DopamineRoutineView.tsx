@@ -291,15 +291,15 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
              animate={{ scale: 1, opacity: 1 }}
              className="flex-1 flex flex-col items-center justify-center w-full"
            >
-             <div className="w-40 h-40 bg-white/20 rounded-[3rem] backdrop-blur-xl flex items-center justify-center mb-12 shadow-2xl border border-white/30">
-               <Icon className="w-20 h-20 text-white" strokeWidth={1.5} />
+             <div className="w-24 h-24 md:w-32 md:h-32 bg-white/20 rounded-[2rem] md:rounded-[3rem] backdrop-blur-xl flex items-center justify-center mb-6 md:mb-10 shadow-2xl border border-white/30">
+               <Icon className="w-12 h-12 md:w-16 md:h-16 text-white" strokeWidth={1.5} />
              </div>
              
-             <h2 className="text-5xl md:text-7xl font-black text-center leading-tight tracking-tighter mb-4 drop-shadow-lg">
+             <h2 className="text-3xl md:text-5xl lg:text-7xl font-black text-center leading-tight tracking-tighter mb-2 md:mb-4 drop-shadow-lg px-4">
                {currentPrepStep.label}
              </h2>
 
-             <div className="text-8xl md:text-[10rem] font-black font-mono tracking-tighter tabular-nums drop-shadow-2xl opacity-90 my-8">
+             <div className="text-6xl md:text-8xl lg:text-[10rem] font-black font-mono tracking-tighter tabular-nums drop-shadow-2xl opacity-90 my-4 md:my-8">
                {formatTime(prepSecs)}
              </div>
 
@@ -315,9 +315,9 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
              
              <button 
                onClick={() => { SoundService.play('SUCCESS'); toggleRoutineStep(currentPrepStep.id); }}
-               className="w-full max-w-xs py-6 bg-white text-slate-900 rounded-[32px] font-black uppercase tracking-widest text-2xl shadow-2xl active:scale-95 transition-transform flex items-center justify-center gap-3"
+               className="w-full max-w-[16rem] md:max-w-xs py-4 md:py-6 bg-white text-slate-900 rounded-[24px] md:rounded-[32px] font-black uppercase tracking-widest text-xl md:text-2xl shadow-2xl active:scale-95 transition-transform flex items-center justify-center gap-3"
              >
-                <Check className="w-8 h-8" strokeWidth={3} />
+                <Check className="w-6 h-6 md:w-8 md:h-8" strokeWidth={3} />
                 Hecho
               </button>
            </motion.div>
@@ -453,16 +453,16 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
 
            {/* FLOATING HEADER CONTROLS */}
            <div className="absolute top-8 left-8 right-8 z-50 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                 <div className={`w-16 h-16 rounded-[2rem] flex items-center justify-center shadow-2xl ${isRest ? 'bg-emerald-500 shadow-emerald-500/20' : 'bg-indigo-600 shadow-indigo-600/20'}`}>
-                    {isRest ? <Coffee className="w-8 h-8 text-white" /> : <Flame className="w-8 h-8 text-white" />}
+              <div className="flex items-center gap-3 md:gap-4">
+                 <div className={`w-12 h-12 md:w-16 md:h-16 rounded-2xl md:rounded-[2rem] flex items-center justify-center shadow-2xl ${isRest ? 'bg-emerald-500 shadow-emerald-500/20' : 'bg-indigo-600 shadow-indigo-600/20'}`}>
+                    {isRest ? <Coffee className="w-6 h-6 md:w-8 md:h-8 text-white" /> : <Flame className="w-6 h-6 md:w-8 md:h-8 text-white" />}
                  </div>
                  <div>
-                    <h2 className="text-3xl md:text-4xl font-black text-white uppercase tracking-tight">
+                    <h2 className="text-xl md:text-3xl lg:text-4xl font-black text-white uppercase tracking-tight">
                        {isRest ? 'Descanso' : `Bloque Profundo ${Math.floor(routine.focusSegment/2) + 1}/3`}
                     </h2>
-                    <p className={`font-black uppercase tracking-widest text-sm mt-1 ${isRest ? 'text-emerald-400' : 'text-indigo-400'}`}>
-                      {isRest ? 'Relaja la mente y estírate' : 'Enfoque absoluto'}
+                    <p className={`font-black uppercase tracking-widest text-[10px] md:text-sm mt-0.5 md:mt-1 ${isRest ? 'text-emerald-400' : 'text-indigo-400'}`}>
+                      {isRest ? 'Relaja la mente' : 'Enfoque absoluto'}
                     </p>
                  </div>
               </div>
@@ -476,9 +476,9 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
            {/* MAIN FOCUS CENTER */}
            <div className="relative z-10 flex-1 flex flex-col items-center justify-center mt-24 px-8 pb-32">
               {!isRest && (
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-4 w-full max-w-5xl flex flex-col items-center text-center">
-                   <span className="text-indigo-400 font-black uppercase tracking-[0.3em] text-sm md:text-base mb-2 block">Misión Actual (Prioridad #1)</span>
-                   <h1 className="text-4xl md:text-6xl lg:text-7xl font-black text-white leading-tight tracking-tighter mb-4">
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-2 md:mb-4 w-full max-w-5xl flex flex-col items-center text-center">
+                   <span className="text-indigo-400 font-black uppercase tracking-widest md:tracking-[0.3em] text-xs md:text-base mb-1 md:mb-2 block">Misión Actual (Prioridad #1)</span>
+                   <h1 className="text-2xl md:text-5xl lg:text-7xl font-black text-white leading-tight tracking-tighter mb-4 px-2">
                       {missionText}
                    </h1>
                    
@@ -516,28 +516,28 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
               )}
 
               {/* TIMER */}
-              <div className="relative mt-6 group">
-                <div className={`text-6xl md:text-8xl lg:text-[9rem] font-black font-mono tracking-tighter leading-none transition-all ${routine.isPaused ? 'text-slate-600 animate-pulse' : 'text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.1)]'}`}>
+              <div className="relative mt-2 md:mt-6 group">
+                <div className={`text-5xl md:text-8xl lg:text-[9rem] font-black font-mono tracking-tighter leading-none transition-all ${routine.isPaused ? 'text-slate-600 animate-pulse' : 'text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.1)]'}`}>
                    {formatTime(focusSecs)}
                 </div>
                 {/* FAST FORWARD BUTTON */}
                 <button 
                   onClick={() => game.nextFocusSegment()} 
-                  className="absolute -right-16 top-1/2 -translate-y-1/2 p-3 bg-white/5 hover:bg-white/20 text-slate-500 hover:text-white rounded-full transition-all opacity-0 group-hover:opacity-100"
+                  className="absolute -right-12 md:-right-16 top-1/2 -translate-y-1/2 p-2 md:p-3 bg-white/5 hover:bg-white/20 text-slate-500 hover:text-white rounded-full transition-all opacity-0 group-hover:opacity-100"
                   title="Saltar cronómetro"
                 >
-                  <SkipForward className="w-6 h-6" />
+                  <SkipForward className="w-5 h-5 md:w-6 md:h-6" />
                 </button>
               </div>
 
               {/* PROGRESS */}
-              <div className="w-full max-w-3xl h-8 bg-white/5 rounded-full overflow-hidden shadow-inner p-1 mt-8 mb-16">
+              <div className="w-full max-w-3xl h-6 md:h-8 bg-white/5 rounded-full overflow-hidden shadow-inner p-1 mt-4 md:mt-8 mb-8 md:mb-16">
                  <motion.div 
                     initial={{ width: 0 }}
                     animate={{ width: `${progress}%` }}
                     className={`h-full rounded-full relative overflow-hidden ${isRest ? 'bg-gradient-to-r from-emerald-400 to-teal-400' : routine.isPaused ? 'bg-slate-500' : 'bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500'}`}
                  >
-                    <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPjxyZWN0IHdpZHRoPSI0IiBoZWlnaHQ9IjQiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIi8+PC9zdmc+')] opacity-50" />
+                    <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy5zMy5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPjxyZWN0IHdpZHRoPSI0IiBoZWlnaHQ9IjQiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIi8+PC9zdmc+')] opacity-50" />
                  </motion.div>
               </div>
               
