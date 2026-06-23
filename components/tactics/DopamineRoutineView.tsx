@@ -135,6 +135,12 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
      ]);
   };
 
+  useEffect(() => {
+    if (routine.phase === 'IDLE' && routine.customSteps.some(s => s.label === 'Escribirle a Papu y a Mimui')) {
+      handleResetSteps();
+    }
+  }, [routine.phase, routine.customSteps]);
+
   const handlePauseToggle = () => {
      const remainingMs = focusSecs * 1000;
      togglePauseFocus(remainingMs);
