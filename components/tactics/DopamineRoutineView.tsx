@@ -9,6 +9,7 @@ import { useIsMobile } from '../../hooks/useIsMobile';
 import { SoundService } from '../../services/soundService';
 import { getRoutineStepStyle } from '../../utils/routineIcons';
 import { PriorityPlanner } from './PriorityPlanner';
+import { PriorityPlannerMobile } from './PriorityPlannerMobile';
 
 interface DopamineRoutineViewProps {
   game: LifeGameHook;
@@ -122,15 +123,20 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
      togglePauseFocus(remainingMs);
   };
 
+  const handleCompleteSubtask = (taskId: string) => {
+    if (!topUrgentBlock) return;
+    SoundService.play('SUCCESS');
+    game.handleCompleteTask(topUrgentBlock.id, taskId);
+  };
+
   const handleNextMission = () => {
     if (!topUrgentBlock) return;
     SoundService.play('SUCCESS');
-    // Marcar como completa la primera tarea del bloque (si tiene), o posponer el bloque
-    if (topUrgentBlock.tasks && topUrgentBlock.tasks.length > 0) {
-       game.handleCompleteTask(topUrgentBlock.id, topUrgentBlock.tasks[0].id);
+    // Si quedan tareas, completar la primera. Si no, completar el bloque entero.
+    if (topUrgentBlock.tasks && topUrgentBlock.tasks.filter((t: any) => !t.completed).length > 0) {
+       const firstPending = topUrgentBlock.tasks.find((t: any) => !t.completed);
+       if (firstPending) game.handleCompleteTask(topUrgentBlock.id, firstPending.id);
     } else {
-       // Si no tiene tareas sueltas, asumimos que el bloque se completó o lo movemos
-       // Por ahora, simplemente lo enviamos a COMPLETED
        game.moveBlock(topUrgentBlock.id, 'COMPLETED');
     }
   };
@@ -296,7 +302,7 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
 
            {/* MAIN PRIORITY PLANNER EMBED */}
            <div className="flex-1 pt-24 pb-32 overflow-y-auto px-4 custom-scrollbar">
-             <PriorityPlanner game={game} />
+             {isMobile ? <PriorityPlannerMobile game={game} /> : <PriorityPlanner game={game} />}
            </div>
 
            {/* FLOATING ACTION BUTTONS */}
@@ -347,14 +353,13 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
      const maxSecs = isRest ? 5 * 60 : 30 * 60;
      const progress = ((maxSecs - focusSecs) / maxSecs) * 100;
 
-     // Extracción del nombre de la misión actual
      let missionText = 'No hay misiones programadas';
+     let pendingTasks: any[] = [];
      if (topUrgentBlock) {
-        if (topUrgentBlock.tasks && topUrgentBlock.tasks.length > 0) {
-           missionText = topUrgentBlock.tasks[0].text;
-        } else {
-           missionText = topUrgentBlock.title;
-        }
+         missionText = topUrgentBlock.title;
+         if (topUrgentBlock.tasks) {
+             pendingTasks = topUrgentBlock.tasks.filter((t: any) => !t.completed);
+         }
      }
      
      return createPortal(
@@ -387,11 +392,34 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
            {/* MAIN FOCUS CENTER */}
            <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center mt-20 px-8">
               {!isRest && (
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8 w-full max-w-5xl">
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8 w-full max-w-5xl flex flex-col items-center">
                    <span className="text-indigo-400 font-black uppercase tracking-[0.3em] text-sm md:text-base mb-6 block">Misión Actual (Prioridad #1)</span>
-                   <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white leading-tight tracking-tighter">
+                   <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white leading-tight tracking-tighter mb-8">
                       {missionText}
                    </h1>
+                   
+                   {/* SUBTASKS CHECKLIST */}
+                   {pendingTasks.length > 0 && (
+                     <div className="w-full max-w-2xl bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-sm">
+                       <h3 className="text-left text-xs font-black text-indigo-300 uppercase tracking-widest mb-4">Checklist de Ejecución</h3>
+                       <div className="flex flex-col gap-3">
+                         {pendingTasks.map((task: any, index: number) => (
+                           <button 
+                             key={task.id}
+                             onClick={() => handleCompleteSubtask(task.id)}
+                             className="group flex items-center gap-4 p-4 rounded-2xl bg-white/5 hover:bg-indigo-500/20 border border-white/5 hover:border-indigo-400/30 transition-all text-left"
+                           >
+                              <div className="w-8 h-8 rounded-full border-2 border-indigo-400/30 group-hover:bg-indigo-500 flex items-center justify-center shrink-0 transition-colors">
+                                <Check className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </div>
+                              <span className="text-lg font-bold text-slate-200 group-hover:text-white transition-colors">
+                                {task.text}
+                              </span>
+                           </button>
+                         ))}
+                       </div>
+                     </div>
+                   )}
                 </motion.div>
               )}
 
