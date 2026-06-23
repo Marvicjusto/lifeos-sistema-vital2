@@ -296,9 +296,9 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
              >
                 <Check className="w-8 h-8" strokeWidth={3} />
                 Hecho
-             </button>
+              </button>
            </motion.div>
-        </div>,
+        </motion.div>,
         document.body
      );
   }
@@ -361,7 +361,7 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
                  ¡Listo, todo en orden!
               </button>
            </div>
-        </motion.div>,
+        </div>,
         document.body
      );
   }
