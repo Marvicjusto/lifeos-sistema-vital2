@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Flame, Check, Play, Settings, X, Zap, Smartphone, Coffee, Plus, RefreshCw, Target, Pause, SkipForward, PowerOff
 } from 'lucide-react';
@@ -216,8 +217,8 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
      const maxSecs = (currentPrepStep.durationMins || 5) * 60;
      const progress = ((maxSecs - prepSecs) / maxSecs) * 100;
 
-     return (
-        <div className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center px-6 py-12 animate-fade-in bg-gradient-to-b ${style.gradient} text-white`}>
+     return createPortal(
+        <div className={`fixed inset-0 z-[99999] flex flex-col items-center justify-center px-6 py-12 animate-fade-in bg-gradient-to-b ${style.gradient} text-white`}>
            
            {/* RESET BUTTON */}
            <button onClick={abortRoutine} className="absolute top-8 right-8 w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-all backdrop-blur-md">
@@ -266,14 +267,15 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
                 Hecho
              </button>
            </motion.div>
-        </div>
+        </div>,
+        document.body
      );
   }
 
   // --- MOBILE SPRINT EMBED ---
   if (routine.phase === 'MOBILE_SPRINT') {
-     return (
-        <div className="fixed inset-0 z-[9999] bg-[#fdfbf2] animate-fade-in flex flex-col">
+     return createPortal(
+        <div className="fixed inset-0 z-[99999] bg-[#fdfbf2] animate-fade-in flex flex-col">
            {/* FLOATING SPRINT TIMER OVERLAY */}
            <div className="absolute top-4 left-4 right-4 z-50 pointer-events-none">
              <div className="bg-gradient-to-r from-orange-600 to-amber-600 text-white rounded-3xl p-4 flex items-center justify-between shadow-2xl shadow-orange-500/40 pointer-events-auto border border-orange-400">
@@ -306,14 +308,15 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
                  ¡Listo, todo en orden!
               </button>
            </div>
-        </div>
+        </div>,
+        document.body
      );
   }
 
   // --- MOBILE DISCONNECT ---
   if (routine.phase === 'MOBILE_DISCONNECT') {
-     return (
-        <div className="fixed inset-0 z-[9999] p-6 flex items-center justify-center animate-fade-in bg-gradient-to-br from-indigo-600 to-violet-800 text-white text-center">
+     return createPortal(
+        <div className="fixed inset-0 z-[99999] p-6 flex items-center justify-center animate-fade-in bg-gradient-to-br from-indigo-600 to-violet-800 text-white text-center">
            <div className="w-full max-w-md mx-auto flex flex-col items-center">
               <motion.div 
                 animate={{ y: [0, -20, 0] }} 
@@ -333,7 +336,8 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
                  Estoy en la PC
               </button>
            </div>
-        </div>
+        </div>,
+        document.body
      );
   }
 
@@ -353,8 +357,8 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
         }
      }
      
-     return (
-        <div className="fixed inset-0 z-[9999] flex flex-col bg-slate-950 text-white animate-fade-in overflow-hidden">
+     return createPortal(
+        <div className="fixed inset-0 z-[99999] flex flex-col bg-slate-950 text-white animate-fade-in overflow-hidden">
            {/* IMMERSIVE BACKGROUND */}
            <div className={`absolute inset-0 opacity-20 pointer-events-none transition-colors duration-1000 ${isRest ? 'bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-500 via-slate-950 to-slate-950' : 'bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-600 via-slate-950 to-slate-950'}`} />
 
@@ -442,7 +446,8 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
                 </button>
               )}
            </div>
-        </div>
+        </div>,
+        document.body
      );
   }
 
