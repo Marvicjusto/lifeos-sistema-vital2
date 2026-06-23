@@ -15,6 +15,7 @@ export interface RoutineStep {
   id: string;
   label: string;
   isCompleted: boolean;
+  durationMins?: number; // Para el temporizador de cada paso
 }
 
 export interface DopamineRoutineState {
@@ -25,6 +26,8 @@ export interface DopamineRoutineState {
   focusSegment: number; // 0=focus1, 1=rest1, 2=focus2, 3=rest2, 4=focus3
   blocksCompleted: number;
   streak: number;
+  isPaused?: boolean;
+  timeRemainingMs?: number; // para reanudar pausas
 }
 
 export enum Category {

@@ -15,14 +15,15 @@ export const createRoutineActions = ({
     return state.routine || {
       phase: 'IDLE' as RoutinePhase,
       customSteps: [
-         { id: 'rs1', label: 'Tomar un vaso de agua', isCompleted: false },
-         { id: 'rs2', label: 'Cepillarme', isCompleted: false },
-         { id: 'rs3', label: 'Hacer Café', isCompleted: false },
-         { id: 'rs4', label: 'Hacer Ejercicio', isCompleted: false }
+         { id: 'rs1', label: 'Tomar un vaso de agua', isCompleted: false, durationMins: 2 },
+         { id: 'rs2', label: 'Hacer Ejercicio', isCompleted: false, durationMins: 15 },
+         { id: 'rs3', label: 'Hacer Café', isCompleted: false, durationMins: 5 },
+         { id: 'rs4', label: 'Bañarme', isCompleted: false, durationMins: 10 }
       ],
       focusSegment: 0,
       blocksCompleted: 0,
-      streak: 0
+      streak: 0,
+      isPaused: false
     };
   };
 
@@ -33,14 +34,13 @@ export const createRoutineActions = ({
   return {
     startRoutinePrep: () => {
        const current = getRoutine();
-       // Reset prep steps
        const resetSteps = current.customSteps.map(s => ({ ...s, isCompleted: false }));
-       saveRoutine({ phase: 'MOBILE_PREP', customSteps: resetSteps });
+       saveRoutine({ phase: 'MOBILE_PREP', customSteps: resetSteps, isPaused: false });
     },
     
     toggleRoutineStep: (stepId: string) => {
        const current = getRoutine();
-       const newSteps = current.customSteps.map(s => s.id === stepId ? { ...s, isCompleted: !s.isCompleted } : s);
+       const newSteps = current.customSteps.map(s => s.id === stepId ? { ...s, isCompleted: true } : s);
        saveRoutine({ customSteps: newSteps });
        
        const allDone = newSteps.every(s => s.isCompleted);
@@ -64,7 +64,7 @@ export const createRoutineActions = ({
     },
 
     confirmDisconnect: () => {
-       saveRoutine({ phase: 'PC_FOCUS', focusSegment: 0, focusStartTime: Date.now() });
+       saveRoutine({ phase: 'PC_FOCUS', focusSegment: 0, focusStartTime: Date.now(), isPaused: false });
     },
 
     nextFocusSegment: () => {
@@ -77,15 +77,27 @@ export const createRoutineActions = ({
           saveRoutine({ 
              phase: 'IDLE', 
              focusSegment: 0, 
-             blocksCompleted: current.blocksCompleted + 1 
+             blocksCompleted: current.blocksCompleted + 1,
+             isPaused: false
           });
        } else {
-          saveRoutine({ focusSegment: nextSeg, focusStartTime: Date.now() });
+          saveRoutine({ focusSegment: nextSeg, focusStartTime: Date.now(), isPaused: false });
+       }
+    },
+
+    togglePauseFocus: (timeRemainingMs: number) => {
+       const current = getRoutine();
+       if (current.isPaused) {
+          // Reanudar
+          saveRoutine({ isPaused: false, focusStartTime: Date.now(), timeRemainingMs: undefined });
+       } else {
+          // Pausar
+          saveRoutine({ isPaused: true, timeRemainingMs });
        }
     },
     
     abortRoutine: () => {
-       saveRoutine({ phase: 'IDLE', focusSegment: 0 });
+       saveRoutine({ phase: 'IDLE', focusSegment: 0, isPaused: false, timeRemainingMs: undefined });
     }
   };
 };
