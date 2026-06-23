@@ -123,6 +123,17 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
      setRoutineCustomSteps(routine.customSteps.filter(s => s.id !== id));
   };
 
+  const handleResetSteps = () => {
+     setRoutineCustomSteps([
+         { id: '1', label: 'Tomar agua', isCompleted: false, durationMins: 2 },
+         { id: '2', label: 'Preparar café', isCompleted: false, durationMins: 5 },
+         { id: '3', label: 'Hacer ejercicio', isCompleted: false, durationMins: 15 },
+         { id: '4', label: 'Servir café', isCompleted: false, durationMins: 2 },
+         { id: '5', label: 'Organizar escritorio', isCompleted: false, durationMins: 3 },
+         { id: '6', label: 'Escribirle a Papu y a Mimui', isCompleted: false, durationMins: 5 }
+     ]);
+  };
+
   const handlePauseToggle = () => {
      const remainingMs = focusSecs * 1000;
      togglePauseFocus(remainingMs);
@@ -181,7 +192,12 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-[32px] p-6 shadow-xl text-left mb-8">
             <div className="flex items-center justify-between mb-4">
                <h3 className="font-black text-slate-700 uppercase tracking-widest text-sm">Preparación ({routine.customSteps.length})</h3>
-               <Settings className="w-5 h-5 text-slate-400" />
+               <div className="flex items-center gap-3">
+                 <button onClick={handleResetSteps} className="text-slate-400 hover:text-indigo-500 transition-colors" title="Restaurar a pasos por defecto">
+                   <RefreshCw className="w-5 h-5" />
+                 </button>
+                 <Settings className="w-5 h-5 text-slate-400" />
+               </div>
             </div>
             
             <div className="space-y-3 mb-6 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
