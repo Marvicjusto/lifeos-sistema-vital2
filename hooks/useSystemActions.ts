@@ -99,11 +99,21 @@ export const createSystemActions = (ctx: SystemContext) => {
   const handleCompleteTask = (blockId: string, taskId: string, clientX?: number, clientY?: number) => {
     let taskFound: SimpleTaskItem | null = null;
     let blockTitle = '';
+    let foundInStageId: string | null = null;
 
     state.taskBlocks.forEach(b => {
       if (b.id === blockId) {
-        const t = b.tasks.find(task => task.id === taskId);
-        if (t) { taskFound = t; blockTitle = b.title; }
+        let t = b.tasks.find(task => task.id === taskId);
+        if (t) { 
+           taskFound = t; blockTitle = b.title; 
+        } else if (b.stages) {
+           b.stages.forEach(s => {
+              const st = s.tasks.find(task => task.id === taskId);
+              if (st) {
+                 taskFound = st; blockTitle = b.title; foundInStageId = s.id;
+              }
+           });
+        }
       }
     });
 
@@ -140,12 +150,35 @@ export const createSystemActions = (ctx: SystemContext) => {
 
     setState(prev => {
       const isRecurring = !!taskFound?.recurrence;
-      const newBlocks = prev.taskBlocks.map(b => b.id === blockId ? {
-        ...b, tasks: isRecurring 
-          ? b.tasks.map(t => t.id === taskId ? { ...t, isCompleted: true, completedAt: Date.now() } : t)
-          : b.tasks.filter(t => t.id !== taskId),
-        lastInteraction: Date.now()
-      } : b);
+      const newBlocks = prev.taskBlocks.map(b => {
+        if (b.id !== blockId) return b;
+        
+        let newTasks = b.tasks;
+        let newStages = b.stages || [];
+
+        if (foundInStageId) {
+           newStages = newStages.map(s => {
+              if (s.id !== foundInStageId) return s;
+              return {
+                 ...s,
+                 tasks: isRecurring
+                    ? s.tasks.map(t => t.id === taskId ? { ...t, isCompleted: true, completedAt: Date.now() } : t)
+                    : s.tasks.filter(t => t.id !== taskId)
+              };
+           });
+        } else {
+           newTasks = isRecurring
+              ? b.tasks.map(t => t.id === taskId ? { ...t, isCompleted: true, completedAt: Date.now() } : t)
+              : b.tasks.filter(t => t.id !== taskId);
+        }
+
+        return {
+          ...b, 
+          tasks: newTasks,
+          stages: newStages,
+          lastInteraction: Date.now()
+        };
+      });
 
       const completedItem = { ...taskFound!, isCompleted: true, completedAt: Date.now(), blockId, blockTitle, id: isRecurring ? `${taskId}_${Date.now()}` : taskId };
       return {

@@ -1,10 +1,74 @@
 import React, { useMemo } from 'react';
 import { 
   Star, Flame, ShieldAlert,
-  ArrowDownToLine, Zap, Plus, X, ArrowUp
+  ArrowDownToLine, Zap, Plus, X, ArrowUp, GripVertical
 } from 'lucide-react';
+import { 
+  DndContext, closestCenter, useSensor, useSensors, 
+  PointerSensor, DragEndEvent
+} from '@dnd-kit/core';
+import { 
+  SortableContext, verticalListSortingStrategy, useSortable, arrayMove
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { SimpleTaskBlock } from '../../types';
 import { SoundService } from '../../services/soundService';
+
+const SortableMobileBlock = ({ block, idx, handleRemoveFromPriority, swapPriority, total }: any) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ 
+    id: block.id, 
+    data: { type: 'MOBILE_BLOCK', block } 
+  });
+  
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  return (
+    <div 
+      ref={setNodeRef} 
+      style={style} 
+      className={`relative group bg-white border rounded-2xl p-3 flex flex-col gap-2 shadow-sm transition-all
+        ${isDragging ? 'opacity-50 scale-95 border-indigo-300 shadow-xl z-50' : 'border-slate-200'}
+      `}
+    >
+      <div className="flex items-center gap-3">
+        <div {...attributes} {...listeners} className="p-2 -ml-2 text-slate-300 active:text-indigo-500 cursor-grab active:cursor-grabbing">
+          <GripVertical className="w-5 h-5" />
+        </div>
+        <div className="w-6 h-6 bg-indigo-500 text-white rounded-lg flex items-center justify-center font-black text-xs shrink-0 shadow-md">
+          {idx + 1}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-black text-slate-800 truncate">{block.title}</p>
+          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter truncate">{block.category}</p>
+        </div>
+        <button onClick={() => handleRemoveFromPriority(block.id)} className="p-2 text-slate-400 hover:text-red-500 bg-slate-50 rounded-xl">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+      
+      {/* UP/DOWN CONTROLS (Still available for quick taps) */}
+      <div className="flex items-center gap-1 border-t border-slate-100 pt-2 mt-1">
+         <button 
+           onClick={() => swapPriority(idx, idx - 1)}
+           disabled={idx === 0}
+           className="flex-1 py-1.5 bg-slate-50 text-slate-500 hover:text-indigo-600 rounded-lg disabled:opacity-30 flex items-center justify-center transition-colors"
+         >
+           <ArrowUp className="w-4 h-4" />
+         </button>
+         <button 
+           onClick={() => swapPriority(idx, idx + 1)}
+           disabled={idx === total - 1}
+           className="flex-1 py-1.5 bg-slate-50 text-slate-500 hover:text-indigo-600 rounded-lg disabled:opacity-30 flex items-center justify-center transition-colors"
+         >
+           <ArrowDownToLine className="w-4 h-4 rotate-180" />
+         </button>
+      </div>
+    </div>
+  );
+};
 
 interface PriorityPlannerMobileProps {
   game: any;
@@ -53,6 +117,25 @@ export const PriorityPlannerMobile: React.FC<PriorityPlannerMobileProps> = ({ ga
     setPriorityOrder(arr);
   };
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5,
+      },
+    })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      SoundService.play('CLICK');
+      const oldIndex = prioritizedBlocks.findIndex(b => b.id === active.id);
+      const newIndex = prioritizedBlocks.findIndex(b => b.id === over.id);
+      const newOrder = arrayMove(prioritizedBlocks.map(b => b.id), oldIndex, newIndex);
+      setPriorityOrder(newOrder);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6 w-full animate-fade-in pb-10">
       {/* HEADER */}
@@ -87,40 +170,20 @@ export const PriorityPlannerMobile: React.FC<PriorityPlannerMobileProps> = ({ ga
               <p className="text-[10px] font-black uppercase tracking-widest text-center">Sin misiones</p>
             </div>
           ) : (
-            prioritizedBlocks.map((block, idx) => (
-              <div key={block.id} className="relative group bg-white border border-slate-200 rounded-2xl p-3 flex flex-col gap-2 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 bg-indigo-500 text-white rounded-lg flex items-center justify-center font-black text-xs shrink-0 shadow-md">
-                    {idx + 1}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-black text-slate-800 truncate">{block.title}</p>
-                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter truncate">{block.category}</p>
-                  </div>
-                  <button onClick={() => handleRemoveFromPriority(block.id)} className="p-2 text-slate-400 hover:text-red-500 bg-slate-50 rounded-xl">
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-                
-                {/* UP/DOWN CONTROLS */}
-                <div className="flex items-center gap-1 border-t border-slate-100 pt-2 mt-1">
-                   <button 
-                     onClick={() => swapPriority(idx, idx - 1)}
-                     disabled={idx === 0}
-                     className="flex-1 py-1.5 bg-slate-50 text-slate-500 hover:text-indigo-600 rounded-lg disabled:opacity-30 flex items-center justify-center transition-colors"
-                   >
-                     <ArrowUp className="w-4 h-4" />
-                   </button>
-                   <button 
-                     onClick={() => swapPriority(idx, idx + 1)}
-                     disabled={idx === prioritizedBlocks.length - 1}
-                     className="flex-1 py-1.5 bg-slate-50 text-slate-500 hover:text-indigo-600 rounded-lg disabled:opacity-30 flex items-center justify-center transition-colors"
-                   >
-                     <ArrowDownToLine className="w-4 h-4 rotate-180" />
-                   </button>
-                </div>
-              </div>
-            ))
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <SortableContext items={prioritizedBlocks.map((b: any) => b.id)} strategy={verticalListSortingStrategy}>
+                {prioritizedBlocks.map((block, idx) => (
+                  <SortableMobileBlock 
+                    key={block.id} 
+                    block={block} 
+                    idx={idx} 
+                    total={prioritizedBlocks.length}
+                    handleRemoveFromPriority={handleRemoveFromPriority}
+                    swapPriority={swapPriority}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
           )}
         </div>
       </div>

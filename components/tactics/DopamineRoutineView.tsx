@@ -37,6 +37,11 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [newStepText, setNewStepText] = useState('');
   const [newStepMins, setNewStepMins] = useState(5);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    setIsScrolled(e.currentTarget.scrollTop > 30);
+  };
 
   // --- 1. SPRINT TIMER (10 MINS) ---
   const [sprintSecs, setSprintSecs] = useState(10 * 60);
@@ -132,10 +137,19 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
   const handleNextMission = () => {
     if (!topUrgentBlock) return;
     SoundService.play('SUCCESS');
-    // Si quedan tareas, completar la primera. Si no, completar el bloque entero.
-    if (topUrgentBlock.tasks && topUrgentBlock.tasks.filter((t: any) => !t.completed).length > 0) {
-       const firstPending = topUrgentBlock.tasks.find((t: any) => !t.completed);
-       if (firstPending) game.handleCompleteTask(topUrgentBlock.id, firstPending.id);
+    
+    let allPending: any[] = [];
+    if (topUrgentBlock.tasks) {
+       allPending.push(...topUrgentBlock.tasks.filter((t: any) => !t.isCompleted && !t.completed));
+    }
+    if (topUrgentBlock.stages) {
+       topUrgentBlock.stages.forEach((s: any) => {
+          if (s.tasks) allPending.push(...s.tasks.filter((t: any) => !t.isCompleted && !t.completed));
+       });
+    }
+
+    if (allPending.length > 0) {
+       game.handleCompleteTask(topUrgentBlock.id, allPending[0].id);
     } else {
        game.moveBlock(topUrgentBlock.id, 'COMPLETED');
     }
@@ -282,26 +296,48 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
   if (routine.phase === 'MOBILE_SPRINT') {
      return createPortal(
         <div className="fixed inset-0 z-[99999] bg-[#fdfbf2] animate-fade-in flex flex-col">
-           {/* FLOATING SPRINT TIMER OVERLAY */}
-           <div className="absolute top-4 left-4 right-4 z-50 pointer-events-none">
-             <div className="bg-gradient-to-r from-orange-600 to-amber-600 text-white rounded-3xl p-4 flex items-center justify-between shadow-2xl shadow-orange-500/40 pointer-events-auto border border-orange-400">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center animate-pulse">
-                    <Zap className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-black text-sm uppercase tracking-widest">Organiza tu día</h3>
-                    <p className="text-orange-100 text-[10px] font-bold">Planificación Élite</p>
-                  </div>
-                </div>
-                <div className="text-3xl font-black font-mono tracking-tighter tabular-nums drop-shadow-md">
+           {/* FLOATING SPRINT TIMER OVERLAY (DYNAMIC ISLAND) */}
+           <div className="absolute top-4 left-0 right-0 z-50 pointer-events-none flex justify-center px-4">
+             <motion.div 
+               layout
+               initial={false}
+               animate={{ 
+                 width: isScrolled ? 'auto' : '100%',
+                 borderRadius: isScrolled ? 9999 : 24,
+                 padding: isScrolled ? '8px 24px' : '16px'
+               }}
+               className="bg-gradient-to-r from-orange-600 to-amber-600 text-white shadow-2xl shadow-orange-500/40 pointer-events-auto border border-orange-400 flex items-center justify-between overflow-hidden"
+             >
+                <AnimatePresence mode="popLayout">
+                  {!isScrolled && (
+                    <motion.div 
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -20, scale: 0.8 }}
+                      className="flex items-center gap-3 mr-4 whitespace-nowrap"
+                    >
+                      <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center animate-pulse shrink-0">
+                        <Zap className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="font-black text-sm uppercase tracking-widest">Organiza tu día</h3>
+                        <p className="text-orange-100 text-[10px] font-bold">Planificación Élite</p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                
+                <motion.div 
+                  layout
+                  className={`font-black font-mono tracking-tighter tabular-nums drop-shadow-md transition-all duration-300 ${isScrolled ? 'text-xl' : 'text-3xl'}`}
+                >
                    {formatTime(sprintSecs)}
-                </div>
-             </div>
+                </motion.div>
+             </motion.div>
            </div>
 
            {/* MAIN PRIORITY PLANNER EMBED */}
-           <div className="flex-1 pt-24 pb-32 overflow-y-auto px-4 custom-scrollbar">
+           <div className="flex-1 pt-24 pb-32 overflow-y-auto px-4 custom-scrollbar" onScroll={handleScroll}>
              {isMobile ? <PriorityPlannerMobile game={game} /> : <PriorityPlanner game={game} />}
            </div>
 
@@ -358,7 +394,12 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
      if (topUrgentBlock) {
          missionText = topUrgentBlock.title;
          if (topUrgentBlock.tasks) {
-             pendingTasks = topUrgentBlock.tasks.filter((t: any) => !t.completed);
+             pendingTasks.push(...topUrgentBlock.tasks.filter((t: any) => !t.isCompleted && !t.completed));
+         }
+         if (topUrgentBlock.stages) {
+             topUrgentBlock.stages.forEach((s: any) => {
+                if (s.tasks) pendingTasks.push(...s.tasks.filter((t: any) => !t.isCompleted && !t.completed));
+             });
          }
      }
      
