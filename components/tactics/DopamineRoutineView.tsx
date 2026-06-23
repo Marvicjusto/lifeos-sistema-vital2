@@ -145,7 +145,7 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
 
   if (routine.phase === 'IDLE' || isConfigOpen) {
     return (
-      <div className="fixed inset-0 z-[9999] bg-[#fdfbf2] flex flex-col items-center justify-center p-6 animate-fade-in text-center overflow-y-auto">
+      <div className="flex flex-col min-h-full items-center p-6 animate-fade-in text-center pb-32">
          <div className="w-32 h-32 bg-gradient-to-br from-amber-400 to-orange-600 rounded-full flex items-center justify-center shadow-2xl shadow-orange-500/30 mb-8 animate-bounce-subtle shrink-0 mt-8">
             <Flame className="w-16 h-16 text-white" />
          </div>
