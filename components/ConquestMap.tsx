@@ -38,16 +38,29 @@ export const ConquestMap: React.FC<ConquestMapProps> = ({
 
   // --- COMPACT WIDGET VIEW ---
   if (isCompact) {
+     const activeMissions = levels.filter(l => !l.isCompleted && !l.isLocked).length;
+     const completedMissions = levels.filter(l => l.isCompleted).length;
+     const totalMissions = levels.length;
+     const completedPct = totalMissions > 0 ? Math.round((completedMissions / totalMissions) * 100) : 0;
      return (
-        <div className="h-full w-full bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:border-indigo-300 transition-colors cursor-pointer group relative overflow-hidden">
-           <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><Map className="w-16 h-16 text-indigo-500" /></div>
-           <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-1">
-                 <Map className="w-4 h-4 text-slate-400 group-hover:text-indigo-500 transition-colors" />
-                 <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest group-hover:text-indigo-600 transition-colors">Misiones</span>
+        <div className="h-full w-full bg-white border border-slate-200 rounded-2xl p-4 flex flex-col shadow-sm transition-all group relative overflow-hidden">
+           <div className="relative z-10 h-full flex items-center gap-3">
+              <div className="relative w-14 h-14 shrink-0">
+                 <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                    <path className="text-slate-100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeWidth="4" />
+                    <path className="text-indigo-500" strokeDasharray={`${completedPct}, 100`} d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeWidth="4" />
+                 </svg>
+                 <div className="absolute inset-0 flex items-center justify-center">
+                    <Map className="w-4 h-4 text-indigo-500" />
+                 </div>
               </div>
-              <div className="text-2xl font-black text-slate-800">{levels.filter(l => !l.isCompleted).length}</div>
-              <div className="text-[10px] font-bold text-slate-400">Objetivos Activos</div>
+              <div className="flex flex-col justify-center min-w-0">
+                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Misiones</span>
+                 <div className="text-sm font-black text-slate-800 leading-tight">{activeMissions} activas</div>
+                 <span className="text-[9px] font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded w-fit mt-0.5">
+                    {completedMissions}/{totalMissions} completadas
+                 </span>
+              </div>
            </div>
         </div>
      );

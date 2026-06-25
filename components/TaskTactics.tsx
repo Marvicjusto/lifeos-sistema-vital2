@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Sun, Moon, CheckSquare, StickyNote, Plus, Briefcase, Tag, Home, Wifi, Zap, Droplets, Smartphone, Music, Shield, Car, Heart, Coffee, ShoppingBag, Gamepad, Tv, Dumbbell, Book, CreditCard, Landmark, Plane, Shirt, Gift, ListTodo, AlertCircle, Ghost, Search, X, Sparkles } from 'lucide-react';
+import { Sun, Moon, CheckSquare, StickyNote, Plus, Briefcase, Tag, Home, Wifi, Zap, Droplets, Smartphone, Music, Shield, Car, Heart, Coffee, ShoppingBag, Gamepad, Tv, Dumbbell, Book, CreditCard, Landmark, Plane, Shirt, Gift, ListTodo, AlertCircle, Ghost, Search, X, Sparkles, Cloud } from 'lucide-react';
 import { LifeGameHook } from '../hooks/useLifeGame';
 import { SoundService } from '../services/soundService';
 import { TaskBlockList } from './tactics/TaskBlockList';
@@ -14,7 +14,7 @@ interface TaskTacticsProps {
   game: LifeGameHook;
   isCompact?: boolean;
   currentHour?: number;
-  activeSection: 'TODAY' | 'POSTPONED' | 'COMPLETED' | 'NOTES' | 'ROUTINE' | 'PLANNING';
+  activeSection: 'TODAY' | 'POSTPONED' | 'COMPLETED' | 'NOTES' | 'ROUTINE' | 'PLANNING' | 'TOMORROW';
   onSectionChange: (section: string) => void;
 }
 
@@ -40,6 +40,7 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
      timeAgenda, addToAgenda, removeFromAgenda, updateAgendaTask,
      startStageTimer, stopStageTimer, toggleStageTask, addTaskToStage,
      startAgendaTimer, stopAgendaTimer, setVigorWindows, clearAgenda,
+     moveTaskToSection,
   } = game;
   const { onAddBulkToAgenda } = game;
   const vigorWindows = game.state.vigorWindows || [];
@@ -59,7 +60,7 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
     if (activeFilter !== 'ALL') finalCategory = activeFilter;
     const def = taskCategories.find((c: any) => c.label === finalCategory);
     if (def) { icon = def.iconKey; color = def.color; }
-    addTacticBlock(newBlockTitle, activeSection as 'TODAY' | 'POSTPONED', finalCategory, icon, color);
+    addTacticBlock(newBlockTitle, activeSection as 'TODAY' | 'POSTPONED' | 'TOMORROW', finalCategory, icon, color);
     setNewBlockTitle('');
     setIsCreatorOpen(false);
     SoundService.play('CLICK');
@@ -72,6 +73,7 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
   const definedCategoryNames = taskCategories.map(c => c.label);
   const rawTodayBlocks = taskBlocks.filter(b => b.section === 'TODAY');
   const rawPostponedBlocks = taskBlocks.filter(b => b.section === 'POSTPONED');
+  const rawTomorrowBlocks = taskBlocks.filter(b => b.section === 'TOMORROW');
 
   const pendingBlocks = taskBlocks.filter(b => 
     b.tasks.some(t => !t.isCompleted) || 
@@ -88,7 +90,10 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
 
   const getHibernatedBlocks = (sourceBlocks: any[]) => sourceBlocks.filter(b => b.hibernated);
 
-  const rawSectionBlocks = activeSection === 'TODAY' ? rawTodayBlocks : rawPostponedBlocks;
+  const rawSectionBlocks = 
+    activeSection === 'TODAY' ? rawTodayBlocks : 
+    activeSection === 'TOMORROW' ? rawTomorrowBlocks : 
+    rawPostponedBlocks;
   let currentDisplayBlocks = getFilteredBlocks(rawSectionBlocks);
   const hibernatedBlocks = getHibernatedBlocks(rawSectionBlocks);
 
@@ -146,7 +151,7 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
        <div className="px-4 pt-6 pb-2 shrink-0 flex flex-col gap-4">
 
           {/* CATEGORY FILTER */}
-          {(activeSection === 'TODAY' || activeSection === 'POSTPONED') && (
+          {(activeSection === 'TODAY' || activeSection === 'POSTPONED' || activeSection === 'TOMORROW') && (
              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar w-full">
                 <button onClick={() => changeFilter('ALL')} className={`h-8 px-3 rounded-xl flex items-center justify-center font-bold text-xs transition-all border shrink-0 ${activeFilter === 'ALL' ? 'bg-slate-800 text-white shadow-lg border-slate-900' : 'bg-white text-slate-400 border-slate-200 hover:border-slate-300'}`}>TODO</button>
                    {definedCategoryNames.map((catName: string) => {
@@ -163,12 +168,13 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
        <div className="flex-1 overflow-hidden flex flex-col">
 
           {/* + NEW BLOCK — outside scroll so it's never under gradient */}
-          {(activeSection === 'TODAY' || activeSection === 'POSTPONED') && (
+          {(activeSection === 'TODAY' || activeSection === 'POSTPONED' || activeSection === 'TOMORROW') && (
              <div className="px-4 pt-2 pb-4 shrink-0">
                 <div className="flex items-center gap-3">
                    <button
                       onClick={() => setIsCreatorOpen(!isCreatorOpen)}
                       className="w-10 h-10 shrink-0 bg-black text-white rounded-xl shadow-lg flex items-center justify-center hover:bg-slate-800 transition-all active:scale-95 z-20"
+                      title="Nueva Lista"
                    >
                       <Plus className={`w-4 h-4 transition-transform ${isCreatorOpen ? 'rotate-45' : ''}`} />
                    </button>
@@ -179,6 +185,24 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
                    >
                       <CheckSquare className="w-4 h-4" />
                    </button>
+
+                    {/* TOMORROW (Cloud) Shortcut Button */}
+                    <button
+                       onClick={() => onSectionChange(activeSection === 'TOMORROW' ? 'TODAY' : 'TOMORROW')}
+                       className={`w-10 h-10 shrink-0 rounded-xl shadow-lg flex items-center justify-center transition-all active:scale-95 ${activeSection === 'TOMORROW' ? 'bg-blue-500 text-white' : 'bg-white text-blue-500 border border-blue-100 hover:bg-blue-50 shadow-sm'}`}
+                       title="Planificación de Mañana"
+                    >
+                       <Cloud className="w-4 h-4" />
+                    </button>
+
+                    {/* POSTPONED (Moon) Shortcut Button */}
+                    <button
+                       onClick={() => onSectionChange(activeSection === 'POSTPONED' ? 'TODAY' : 'POSTPONED')}
+                       className={`w-10 h-10 shrink-0 rounded-xl shadow-lg flex items-center justify-center transition-all active:scale-95 ${activeSection === 'POSTPONED' ? 'bg-purple-600 text-white' : 'bg-white text-purple-500 border border-purple-100 hover:bg-purple-50 shadow-sm'}`}
+                       title="Tareas Pospuestas (Sin fecha)"
+                    >
+                       <Moon className="w-4 h-4" />
+                    </button>
                    
                    <div className="h-6 w-px bg-slate-200 mx-1"></div>
 
@@ -188,54 +212,54 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
                       title="Mostrar solo listas vacías"
                    >
                       <Ghost className="w-4 h-4" />
-                   </button>
+                    </button>
 
-                   <div className="relative w-64 md:w-80">
-                      <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
-                      <input
-                         value={searchQuery}
-                         onChange={e => setSearchQuery(e.target.value)}
-                         placeholder="Buscar tácticas o listas..."
-                         className="w-full h-10 pl-9 pr-4 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 transition-all shadow-sm"
-                      />
-                      {searchQuery && (
-                         <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                            <X className="w-3 h-3" />
-                         </button>
-                      )}
-                   </div>
-                </div>
-                {isCreatorOpen && (
-                   <div className="relative w-full mt-2 z-30 animate-[pop_0.2s_ease-out]">
-                      <div className="bg-white p-2 rounded-2xl shadow-xl border border-indigo-100">
-                         <div className="flex items-center gap-2">
-                            <input
-                               value={newBlockTitle}
-                               onChange={e => setNewBlockTitle(e.target.value)}
-                               onKeyDown={e => e.key === 'Enter' && handleCreateBlock()}
-                               placeholder="Nombre de la Lista..."
-                               className="flex-1 h-12 bg-slate-50 hover:bg-white focus:bg-white border border-transparent focus:border-indigo-100 rounded-xl px-4 font-bold text-slate-800 outline-none transition-all"
-                               autoFocus
-                            />
-                            <button
-                               onClick={handleCreateBlock}
-                               disabled={!newBlockTitle.trim()}
-                               className="h-12 px-6 bg-slate-900 hover:bg-black disabled:opacity-50 text-white rounded-xl font-bold uppercase text-xs shadow-lg flex items-center gap-2"
-                            >
-                               <Plus className="w-5 h-5" /> Crear
-                            </button>
-                         </div>
-                      </div>
-                   </div>
-                )}
-             </div>
-          )}
+                    <div className="relative w-64 md:w-80">
+                       <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                       <input
+                          value={searchQuery}
+                          onChange={e => setSearchQuery(e.target.value)}
+                          placeholder="Buscar tácticas o listas..."
+                          className="w-full h-10 pl-9 pr-4 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 transition-all shadow-sm"
+                       />
+                       {searchQuery && (
+                          <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                             <X className="w-3 h-3" />
+                          </button>
+                       )}
+                    </div>
+                 </div>
+                 {isCreatorOpen && (
+                    <div className="relative w-full mt-2 z-30 animate-[pop_0.2s_ease-out]">
+                       <div className="bg-white p-2 rounded-2xl shadow-xl border border-indigo-100">
+                          <div className="flex items-center gap-2">
+                             <input
+                                value={newBlockTitle}
+                                onChange={e => setNewBlockTitle(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleCreateBlock()}
+                                placeholder="Nombre de la Lista..."
+                                className="flex-1 h-12 bg-slate-50 hover:bg-white focus:bg-white border border-transparent focus:border-indigo-100 rounded-xl px-4 font-bold text-slate-800 outline-none transition-all"
+                                autoFocus
+                             />
+                             <button
+                                onClick={handleCreateBlock}
+                                disabled={!newBlockTitle.trim()}
+                                className="h-12 px-6 bg-slate-900 hover:bg-black disabled:opacity-50 text-white rounded-xl font-bold uppercase text-xs shadow-lg flex items-center gap-2"
+                             >
+                                <Plus className="w-5 h-5" /> Crear
+                             </button>
+                          </div>
+                       </div>
+                    </div>
+                 )}
+              </div>
+           )}
 
-          {/* SCROLL ZONE with gradients that don't cover scrollbar */}
-          <div className="flex-1 relative overflow-hidden">
-          <div className="h-full overflow-y-auto custom-scrollbar px-4 pt-14 pb-20">
-          {(activeSection === 'TODAY' || activeSection === 'POSTPONED') && (
-             <TaskBlockList
+           {/* SCROLL ZONE with gradients that don't cover scrollbar */}
+           <div className="flex-1 relative overflow-hidden">
+           <div className="h-full overflow-y-auto custom-scrollbar px-4 pt-14 pb-20">
+           {(activeSection === 'TODAY' || activeSection === 'POSTPONED' || activeSection === 'TOMORROW') && (
+              <TaskBlockList
                 blocks={currentDisplayBlocks}
                 taskCategories={taskCategories}
                 activeSection={activeSection}
@@ -259,6 +283,7 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
                 onAddTaskToStage={addTaskToStage}
                 onConvertToWebProject={convertToWebProject}
                 onHibernateBlock={hibernateBlock}
+                onMoveTaskToSection={moveTaskToSection}
                 hibernatedBlocks={hibernatedBlocks}
                 AVAILABLE_ICONS={AVAILABLE_ICONS}
              />
@@ -285,10 +310,7 @@ export const TaskTactics: React.FC<TaskTacticsProps> = ({
           {activeSection === 'PLANNING' && (
              <PriorityPlanner game={game} />
           )}
-
-          {activeSection === 'ROUTINE' && (
-             <DopamineRoutineView game={game} />
-          )}
+          {/* ROUTINE view is now handled globally and via modal triggers */}
        </div>
           </div>
           </div>

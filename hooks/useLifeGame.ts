@@ -4,8 +4,11 @@
  * Refactorizado por Antigravity para mejorar la mantenibilidad.
  */
 
-import { useState, useEffect, useMemo } from 'react';
-import { GameState, ConquestLevel, DailyHabit, AntiHabit, DayLogEntry } from '../types';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { onAuthStateChanged } from 'firebase/auth';
+import { db, auth } from '../firebase';
+import { GameState, ConquestLevel, DailyHabit, AntiHabit, DayLogEntry, GameRules } from '../types';
 import { SoundService } from '../services/soundService';
 
 // Importación de constantes y fragmentos
@@ -63,7 +66,8 @@ export const useLifeGame = () => {
       { id: 'vw2', label: 'Tarde',  startTime: '14:00', endTime: '17:00' },
     ],
     debugHour: undefined,
-    debugDate: undefined
+    debugDate: undefined,
+    morningRoutineCompleted: false
   });
 
   const [dailyFinancials, setDailyFinancials] = useState({ income: 0, expense: 0 });
@@ -183,15 +187,33 @@ export const useLifeGame = () => {
      if (Array.isArray(newState.history)) {
         newState.history = newState.history.map((h: any) => ({ ...h, dailyLog: Array.isArray(h.dailyLog) ? h.dailyLog : [] }));
      } else { newState.history = []; }
+     // Migrar nuevos widgets al layout existente (los agrega como ocultos si no están)
+     if (Array.isArray(newState.dashboardLayout)) {
+       const existingTypes = new Set(newState.dashboardLayout.map((w: any) => w.type));
+       const newWidgets = DEFAULT_LAYOUT.filter(w => !existingTypes.has(w.type));
+       if (newWidgets.length > 0) {
+         newState.dashboardLayout = [...newState.dashboardLayout, ...newWidgets];
+       }
+     } else {
+       newState.dashboardLayout = DEFAULT_LAYOUT;
+     }
      return newState;
   };
 
   // --- PERSISTENCIA & MIGRACIÓN ---
+  const lastSyncTimeRef = useRef<number>(0);
+  const latestDataRef = useRef({ state, levels, habits, antiHabits });
+
+  useEffect(() => {
+    latestDataRef.current = { state, levels, habits, antiHabits };
+  }, [state, levels, habits, antiHabits]);
+
   useEffect(() => {
     const savedData = localStorage.getItem(SAVE_KEY);
     if (savedData) {
       try {
         const parsed = JSON.parse(savedData);
+        lastSyncTimeRef.current = parsed.updatedAt || 0;
         const migratedState = migrateState(parsed);
         const { debugHour, debugDate, ...rest } = migratedState;
         
@@ -242,12 +264,99 @@ export const useLifeGame = () => {
   useEffect(() => {
     if (!isDataLoaded) return;
     const { debugHour, debugDate, ...stateToSave } = state;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ state: stateToSave, levels, habits, antiHabits }));
+    const nowTime = Date.now();
+    lastSyncTimeRef.current = nowTime;
+
+    const dataToSave = { 
+      state: stateToSave, 
+      levels, 
+      habits, 
+      antiHabits,
+      updatedAt: nowTime 
+    };
+
+    localStorage.setItem(SAVE_KEY, JSON.stringify(dataToSave));
+
+    const currentUser = auth.currentUser;
+    if (currentUser) {
+      const docRef = doc(db, 'users', currentUser.uid);
+      const sanitized = JSON.parse(JSON.stringify(dataToSave));
+      setDoc(docRef, sanitized).catch(err => console.error('[Firestore Sync Save]', err));
+    }
   }, [state, levels, habits, antiHabits, isDataLoaded]);
+
+  useEffect(() => {
+    if (!isDataLoaded) return;
+
+    const unsubAuth = onAuthStateChanged(auth, user => {
+      if (!user) return;
+
+      const docRef = doc(db, 'users', user.uid);
+      const unsubDoc = onSnapshot(docRef, docSnap => {
+        if (!docSnap.exists()) {
+          // Upload local data to Firestore if cloud document is not found
+          const { state: curState, levels: curLevels, habits: curHabits, antiHabits: curAntiHabits } = latestDataRef.current;
+          const { debugHour, debugDate, ...stateToSave } = curState;
+          const initialData = {
+            state: stateToSave,
+            levels: curLevels,
+            habits: curHabits,
+            antiHabits: curAntiHabits,
+            updatedAt: lastSyncTimeRef.current || Date.now()
+          };
+          const sanitized = JSON.parse(JSON.stringify(initialData));
+          setDoc(docRef, sanitized).catch(err => console.error('[Firestore Sync Init]', err));
+          return;
+        }
+
+        const cloudData = docSnap.data();
+        if (!cloudData || !cloudData.state || typeof cloudData.state !== 'object') {
+          // Upload local data to Firestore if cloud document is malformed or missing state
+          const { state: curState, levels: curLevels, habits: curHabits, antiHabits: curAntiHabits } = latestDataRef.current;
+          const { debugHour, debugDate, ...stateToSave } = curState;
+          const initialData = {
+            state: stateToSave,
+            levels: curLevels,
+            habits: curHabits,
+            antiHabits: curAntiHabits,
+            updatedAt: lastSyncTimeRef.current || Date.now()
+          };
+          const sanitized = JSON.parse(JSON.stringify(initialData));
+          setDoc(docRef, sanitized).catch(err => console.error('[Firestore Sync Fix]', err));
+          return;
+        }
+
+        const cloudTime = cloudData.updatedAt || 0;
+
+        if (cloudTime > lastSyncTimeRef.current) {
+          lastSyncTimeRef.current = cloudTime;
+          
+          const migrated = migrateState(cloudData.state);
+          const { debugHour: _, debugDate: __, ...rest } = migrated;
+
+          setState(prev => ({ ...prev, ...rest }));
+          if (cloudData.levels) setLevels(cloudData.levels.map((l: any) => ({ ...l, type: l.type || 'CUSTOM' })));
+          if (cloudData.habits) setHabits(cloudData.habits);
+          if (cloudData.antiHabits) setAntiHabits(cloudData.antiHabits);
+        }
+      }, err => {
+        console.error('[Firestore Sync Listener]', err);
+      });
+
+      return () => unsubDoc();
+    });
+
+    return () => unsubAuth();
+  }, [isDataLoaded]);
 
   // --- LÓGICA SISTÉMICA (INTERESES DE DEUDA) ---
   useEffect(() => {
     if (!isDataLoaded) return;
+    
+    // Disable points/penalties from finance if hidden
+    const isFinanceVisible = state.dashboardLayout?.find((w: any) => w.id === 'FINANCE_SUMMARY')?.isVisible !== false;
+    if (!isFinanceVisible) return;
+
     const now = state.debugDate || Date.now();
     const effectiveDate = new Date(now);
     const cDay = effectiveDate.getDate();
@@ -267,7 +376,7 @@ export const useLifeGame = () => {
                const roundedInterest = Math.round(interest * 100) / 100;
                const compounds = debt.compoundsInterest !== undefined ? debt.compoundsInterest : true;
                const logText = compounds ? `Tarjeta (${debt.name}): +RD$${roundedInterest.toLocaleString()} Interés` : `Tarjeta (${debt.name}): +RD$${roundedInterest.toLocaleString()} Mora`;
-               newLogs.push(createLog(logText, 'FINANCE', 'NEGATIVE', -15));
+               newLogs.push(createLog(logText, 'FINANCE', 'NEGATIVE', 0));
                return { ...debt, currentBalance: compounds ? debt.currentBalance + roundedInterest : debt.currentBalance, overdueAmount: !compounds ? (debt.overdueAmount || 0) + roundedInterest : debt.overdueAmount, lastInterestApplied: now };
             }
          }
@@ -383,6 +492,13 @@ export const useLifeGame = () => {
 
   const calculateIdentityGain = () => state.dayLog.reduce((acc, log) => acc + (log.points || 0), 0);
 
+  const updateGameRules = (rules: Partial<GameRules>) => {
+    setState(prev => ({
+      ...prev,
+      gameRules: { ...prev.gameRules, ...rules }
+    }));
+  };
+
   return {
     state, setState, levels, setLevels, habits, setHabits, antiHabits, setAntiHabits,
     dailyFinancials, setDailyFinancials, isBooting, setIsBooting,
@@ -403,7 +519,7 @@ export const useLifeGame = () => {
     ...routineActions,
     
     // Global Actions
-    updateIdentity, createLog, migrateState, onImportState,
+    updateIdentity, createLog, migrateState, onImportState, updateGameRules,
     onHardReset: () => { if(confirm("¿RESET?")) { localStorage.clear(); window.location.reload(); } },
     setDebugHour: (h: number|undefined) => setState(p => ({ ...p, debugHour: h })),
     setDebugDate: (d: number|undefined) => setState(p => ({ ...p, debugDate: d })),

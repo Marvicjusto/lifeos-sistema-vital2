@@ -102,10 +102,17 @@ export const createHistoryActions = (ctx: HistoryContext) => {
       entryFinancials = { income: inc, expense: exp };
     }
 
+    const pomodoros = state.routine?.blocksCompleted || 0;
+    const morningRoutine = state.morningRoutineCompleted || false;
+    let dayConsistencyScore = 0;
+    if (morningRoutine) dayConsistencyScore += 30;
+    dayConsistencyScore += Math.min(2, pomodoros) * 35;
+
     const historyEntry = {
-      date: entryDate, identityScore: state.identityScore,
+      date: entryDate, identityScore: dayConsistencyScore,
       habitsCompleted: habits.filter(h => h.completed).length,
-      status: 'GOOD' as 'GOOD' | 'BAD', dailyLog: state.dayLog,
+      status: (dayConsistencyScore >= 60 ? 'GOOD' : 'BAD') as 'GOOD' | 'BAD', 
+      dailyLog: state.dayLog,
       financials: entryFinancials, habitsSnapshot: habits.map(h => ({ ...h })), tacticsSnapshot: {}
     };
     setState(prev => ({ ...prev, dayStatus: 'SLEEPING', history: [...prev.history, historyEntry] }));

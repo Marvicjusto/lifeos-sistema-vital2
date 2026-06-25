@@ -29,8 +29,6 @@ export const TacticalBottomBar: React.FC<TacticalBottomBarProps> = ({
   
   const tacticSections = [
     { id: 'TODAY', icon: Sun, label: 'Hoy', activeColor: 'bg-[#f59e0b]' },
-    { id: 'POSTPONED', icon: Moon, label: 'Pospuestas', activeColor: 'bg-[#6366F1]' },
-    { id: 'ROUTINE', icon: Flame, label: 'Rutina', activeColor: 'bg-[#ea580c]' },
     { id: 'PLANNING', icon: Zap, label: 'Elite', activeColor: 'bg-[#ef4444]' },
     { id: 'NOTES', icon: StickyNote, label: 'Notas', activeColor: 'bg-[#1e293b]' },
   ];
@@ -59,10 +57,10 @@ export const TacticalBottomBar: React.FC<TacticalBottomBarProps> = ({
             <Sun className="w-8 h-8 text-white fill-current" strokeWidth={2.5} />
           </motion.div>
         </div>
-
+ 
         {/* 2. CENTER PILL (ELEVATED CREAM) */}
         <div 
-          className="relative z-10 h-full bg-[#fdfbf2] shadow-[0_15px_40px_rgba(0,0,0,0.25)] border border-white/60 flex items-center px-1 min-w-[360px]"
+          className="relative z-10 h-full bg-[#fdfbf2] shadow-[0_15px_40px_rgba(0,0,0,0.25)] border border-white/60 flex items-center px-1 min-w-[216px]"
           style={{ borderRadius: outerRounding }}
         >
           <div className="flex items-center justify-center w-full gap-0">

@@ -189,70 +189,29 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
 
   if (routine.phase === 'IDLE' || isConfigOpen) {
     return (
-      <div className="flex flex-col min-h-full items-center p-6 animate-fade-in text-center pb-32">
-         <div className="w-32 h-32 bg-gradient-to-br from-amber-400 to-orange-600 rounded-full flex items-center justify-center shadow-2xl shadow-orange-500/30 mb-8 animate-bounce-subtle shrink-0 mt-8">
-            <Flame className="w-16 h-16 text-white" />
-         </div>
-         <h2 className="text-4xl font-black text-slate-800 uppercase tracking-tight mb-2">Rutina de Poder</h2>
-         <p className="text-slate-500 mb-8 font-medium">Configura tus pasos iniciales y arranca.</p>
-         
-         <div className="w-full max-w-lg bg-white border border-slate-200 rounded-[32px] p-6 shadow-xl text-left mb-8">
-            <div className="flex items-center justify-between mb-4">
-               <h3 className="font-black text-slate-700 uppercase tracking-widest text-sm">Preparación ({routine.customSteps.length})</h3>
-               <div className="flex items-center gap-3">
-                 <button onClick={handleResetSteps} className="text-slate-400 hover:text-indigo-500 transition-colors" title="Restaurar a pasos por defecto">
-                   <RefreshCw className="w-5 h-5" />
-                 </button>
-                 <Settings className="w-5 h-5 text-slate-400" />
-               </div>
-            </div>
-            
-            <div className="space-y-3 mb-6 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
-               {routine.customSteps.map(step => {
-                  const style = getRoutineStepStyle(step.label);
-                  const Icon = style.icon;
-                  return (
-                  <div key={step.id} className={`flex items-center gap-3 px-4 py-3 rounded-2xl border transition-all group ${style.bgLightClass} ${style.borderClass}`}>
-                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${style.bgClass} text-white`}>
-                       <Icon className="w-4 h-4" />
-                     </div>
-                     <div className="flex-1 min-w-0">
-                       <p className={`font-black truncate ${style.textClass}`}>{step.label}</p>
-                       <p className={`text-[10px] font-bold uppercase tracking-widest opacity-60 ${style.textClass}`}>{step.durationMins || 5} min</p>
-                     </div>
-                     <button onClick={() => handleRemoveStep(step.id)} className={`opacity-0 group-hover:opacity-100 p-2 transition-all ${style.textClass} hover:opacity-70`}><X className="w-4 h-4" /></button>
-                  </div>
-                  );
-               })}
-            </div>
+      <div className="flex-1 flex flex-col items-center justify-center bg-slate-950 text-white p-6 text-center relative overflow-hidden min-h-screen">
+        {/* Decorative background glow */}
+        <div className="absolute -top-40 -left-40 w-80 h-80 bg-orange-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-40 -right-40 w-80 h-80 bg-red-500/10 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="flex gap-2 bg-slate-50 p-2 rounded-[24px] border border-slate-200">
-               <input 
-                  value={newStepText} onChange={e => setNewStepText(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddStep()}
-                  placeholder="Ej. Bañarme..."
-                  className="flex-1 bg-transparent px-4 py-3 font-black text-slate-700 outline-none placeholder:text-slate-400"
-               />
-               <div className="flex items-center gap-1 border-l border-slate-200 pl-2">
-                 <input 
-                    type="number" min="1" max="60"
-                    value={newStepMins} onChange={e => setNewStepMins(Number(e.target.value))}
-                    className="w-12 bg-transparent font-black text-slate-700 outline-none text-center"
-                 />
-                 <span className="text-[10px] font-black text-slate-400 uppercase mr-2">min</span>
-               </div>
-               <button onClick={handleAddStep} className="w-12 h-12 bg-slate-900 text-white rounded-[20px] flex items-center justify-center hover:bg-slate-800 active:scale-95 transition-transform"><Plus className="w-5 h-5" /></button>
-            </div>
-         </div>
+        <div className="flex flex-col items-center gap-8 max-w-xs w-full z-10 animate-fade-in">
+          <div className="w-20 h-20 bg-gradient-to-br from-orange-500 to-red-600 rounded-[2rem] flex items-center justify-center shadow-xl shadow-orange-500/20 animate-pulse">
+            <Flame className="w-10 h-10 text-white fill-white/10" />
+          </div>
+          
+          <div>
+            <h1 className="text-2xl font-black uppercase tracking-tight mb-1">Rutina de Poder</h1>
+            <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest opacity-60">LifeOS Sistema Vital</p>
+          </div>
 
-         <div className="w-full max-w-lg mt-auto pb-8">
-           <button 
-             onClick={() => { setIsConfigOpen(false); startRoutinePrep(); }}
-             className="w-full py-6 bg-slate-900 hover:bg-black text-white rounded-[32px] font-black uppercase tracking-widest text-lg shadow-2xl shadow-slate-900/30 active:scale-95 transition-all flex items-center justify-center gap-3"
-           >
-              <Play className="w-6 h-6 text-amber-400 fill-current" />
-              INICIAR RUTINA
-           </button>
-         </div>
+          <button 
+            onClick={() => { setIsConfigOpen(false); startRoutinePrep(); }}
+            className="w-full py-4 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-750 text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg shadow-orange-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
+          >
+            <Play className="w-4 h-4 text-white fill-current" />
+            Comenzar
+          </button>
+        </div>
       </div>
     );
   }
@@ -376,8 +335,8 @@ export const DopamineRoutineView: React.FC<DopamineRoutineViewProps> = ({ game }
            </div>
 
            {/* FLOATING ACTION BUTTONS */}
-           <div className="absolute bottom-6 left-6 right-6 flex gap-3 z-50">
-              <button onClick={skipSprint} className="py-4 px-6 bg-white border border-slate-200 text-slate-500 rounded-[24px] font-black uppercase tracking-widest text-xs transition-all active:bg-slate-50 shadow-xl">
+           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-3 z-50 w-full max-w-md px-6">
+              <button onClick={skipSprint} className="py-4 px-6 bg-white border border-slate-200 text-slate-500 rounded-[24px] font-black uppercase tracking-widest text-xs transition-all active:bg-slate-50 shadow-xl shrink-0">
                  Saltar
               </button>
               <button onClick={completeSprint} className="flex-1 py-4 bg-slate-900 text-white rounded-[24px] font-black uppercase tracking-widest text-sm shadow-xl shadow-slate-900/30 active:scale-95 transition-all">

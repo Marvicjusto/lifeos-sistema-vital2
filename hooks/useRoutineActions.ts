@@ -1,3 +1,4 @@
+import { Dispatch, SetStateAction } from 'react';
 import { GameState, RoutinePhase, RoutineStep } from '../types';
 
 export const createRoutineActions = ({
@@ -7,7 +8,7 @@ export const createRoutineActions = ({
   createLog
 }: {
   state: GameState;
-  setState: React.Dispatch<React.SetStateAction<GameState>>;
+  setState: Dispatch<SetStateAction<GameState>>;
   updateIdentity: (change: number) => void;
   createLog: (text: string, category: 'HABIT' | 'TACTIC' | 'FINANCE' | 'SYSTEM', type: 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL', points?: number) => any;
 }) => {
@@ -57,8 +58,21 @@ export const createRoutineActions = ({
     },
 
     completeSprint: () => {
-       updateIdentity(10);
-       setState(prev => ({ ...prev, dayLog: [...prev.dayLog, createLog('Sprint de 10 min completado', 'TACTIC', 'POSITIVE', 10)] }));
+       const alreadyCompleted = state.morningRoutineCompleted;
+       const pointsEarned = alreadyCompleted ? 0 : 150;
+       if (pointsEarned > 0) {
+          updateIdentity(pointsEarned);
+          setState(prev => ({ 
+             ...prev, 
+             morningRoutineCompleted: true,
+             dayLog: [...prev.dayLog, createLog('Rutina Matutina de Poder completada', 'TACTIC', 'POSITIVE', pointsEarned)] 
+          }));
+       } else {
+          setState(prev => ({ 
+             ...prev, 
+             dayLog: [...prev.dayLog, createLog('Rutina de Poder ejecutada (Modo de prueba)', 'TACTIC', 'NEUTRAL', 0)] 
+          }));
+       }
        saveRoutine({ phase: 'MOBILE_DISCONNECT' });
     },
     
@@ -75,12 +89,17 @@ export const createRoutineActions = ({
        let nextSeg = current.focusSegment + 1;
        
        if (nextSeg > 4) { // 0=focus, 1=rest, 2=focus, 3=rest, 4=focus -> DONE
-          updateIdentity(50);
-          setState(prev => ({ ...prev, dayLog: [...prev.dayLog, createLog('Bloque Profundo (90m) completado', 'TACTIC', 'POSITIVE', 50)] }));
+          const countCompletedToday = current.blocksCompleted || 0;
+          const pointsEarned = countCompletedToday >= 2 ? 100 : 50;
+          updateIdentity(pointsEarned);
+          setState(prev => ({ 
+             ...prev, 
+             dayLog: [...prev.dayLog, createLog(`Bloque Profundo (90m) #${countCompletedToday + 1} completado`, 'TACTIC', 'POSITIVE', pointsEarned)] 
+          }));
           saveRoutine({ 
              phase: 'IDLE', 
              focusSegment: 0, 
-             blocksCompleted: current.blocksCompleted + 1,
+             blocksCompleted: countCompletedToday + 1,
              isPaused: false
           });
        } else {

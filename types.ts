@@ -183,6 +183,7 @@ export interface SimpleTaskItem {
   prerequisiteTaskId?: string;
   priorityLevel?: number; // 1, 2, 3 for URGENT, 1, 2 for IMPORTANT
   priorityType?: 'URGENT' | 'IMPORTANT';
+  blockId?: string;
 }
 
 export interface TacticStage {
@@ -226,7 +227,7 @@ export interface ScheduledTask {
 export interface SimpleTaskBlock {
   id: string;
   title: string;
-  section: 'TODAY' | 'POSTPONED';
+  section: 'TODAY' | 'POSTPONED' | 'TOMORROW';
   category: TaskCategory;
   iconKey?: string;
   color?: string;
@@ -326,6 +327,8 @@ export interface GameRules {
   penaltyMissedDay: number;
   penaltyAntiHabit: number;
   pointsPerFinanceLog?: number;
+  showClients?: boolean;
+  showCognitiveLoad?: boolean;
 }
 
 export interface Lock {
@@ -381,4 +384,5 @@ export interface GameState {
   missedDaySnapshot?: MissedDaySnapshot;
   // DOPAMINE ROUTINE
   routine?: DopamineRoutineState;
+  morningRoutineCompleted?: boolean;
 }

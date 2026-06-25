@@ -29,19 +29,21 @@ export const createSystemActions = (ctx: SystemContext) => {
     const todayIndex = new Date().getDay();
     let stagnationPenalty = 0;
     const stagnationLogs: DayLogEntry[] = [];
-
-    state.taskBlocks.forEach(block => {
-      let lastActive = (block as any).lastInteraction;
-      if (!lastActive) {
-        const createdTime = parseInt(block.id);
-        lastActive = (!isNaN(createdTime) && createdTime > 1600000000000) ? createdTime : now;
-      }
-      const age = now - lastActive;
-      if (age > FIFTEEN_DAYS_MS && block.tasks.some(t => !t.isCompleted)) {
-        stagnationPenalty += 1;
-        stagnationLogs.push(createLog(`Estancamiento: ${block.title}`, 'SYSTEM', 'NEGATIVE', -1));
-      }
-    });
+    const isTacticsVisible = state.dashboardLayout?.find((w: any) => w.id === 'TASKS_PREVIEW')?.isVisible !== false;
+    if (isTacticsVisible) {
+      state.taskBlocks.forEach(block => {
+        let lastActive = (block as any).lastInteraction;
+        if (!lastActive) {
+          const createdTime = parseInt(block.id);
+          lastActive = (!isNaN(createdTime) && createdTime > 1600000000000) ? createdTime : now;
+        }
+        const age = now - lastActive;
+        if (age > FIFTEEN_DAYS_MS && block.tasks.some(t => !t.isCompleted)) {
+          stagnationPenalty += 1;
+          stagnationLogs.push(createLog(`Estancamiento: ${block.title}`, 'SYSTEM', 'NEGATIVE', -1));
+        }
+      });
+    }
 
     setTimeout(() => {
       setHabits(prev => prev.map(h => ({
@@ -55,6 +57,7 @@ export const createSystemActions = (ctx: SystemContext) => {
 
         const updatedBlocks = prev.taskBlocks.map(block => ({
           ...block,
+          section: block.section === 'TOMORROW' ? 'TODAY' : block.section,
           priorityType: undefined,
           priorityLevel: undefined,
           tasks: block.tasks.map(task => {
@@ -89,7 +92,9 @@ export const createSystemActions = (ctx: SystemContext) => {
         return {
           ...prev, dayStatus: 'ACTIVE', lastLogin: Date.now(), dayLog: [...stagnationLogs],
           identityScore: newIdentityScore, comboStreak: 0, dailyComboUsed: false,
-          currentDay: new Date().getDate(), taskBlocks: updatedBlocks
+          currentDay: new Date().getDate(), taskBlocks: updatedBlocks,
+          morningRoutineCompleted: false,
+          routine: prev.routine ? { ...prev.routine, phase: 'IDLE', focusSegment: 0, blocksCompleted: 0, isPaused: false } : undefined
         };
       });
       setIsBooting(false);
@@ -212,5 +217,23 @@ export const createSystemActions = (ctx: SystemContext) => {
     }));
   };
 
-  return { handleStartDay, handleCompleteTask, toggleHabit };
+  const closeBusinessDay = () => {
+    SoundService.play('SUCCESS');
+    ConfettiService.blast();
+    setState(prev => {
+      const updatedBlocks = prev.taskBlocks.map(block => {
+        if (block.section === 'TODAY') {
+          return { ...block, section: 'TOMORROW', lastInteraction: Date.now() };
+        }
+        return block;
+      });
+      return {
+        ...prev,
+        taskBlocks: updatedBlocks,
+        dayLog: [...prev.dayLog, createLog('Cierre de Jornada: Tareas pasadas a Mañana', 'SYSTEM', 'NEUTRAL')]
+      };
+    });
+  };
+
+  return { handleStartDay, handleCompleteTask, toggleHabit, closeBusinessDay };
 };

@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Moon, CheckCircle2, TrendingUp, AlertTriangle, Skull, Award, Activity, DollarSign, ListX } from 'lucide-react';
+import { Moon, CheckCircle2, TrendingUp, AlertTriangle, Skull, Award, Activity, DollarSign, ListX, Briefcase } from 'lucide-react';
 import { AriaInsightBadge } from './aria/AriaInsightBadge';
 import { useAriaInsight } from '../hooks/useAriaInsight';
 import { buildDaySummaryPrompt } from '../services/ariaPrompts';
@@ -9,6 +9,7 @@ interface DaySummaryModalProps {
   isOpen: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  onCloseBusinessDay: () => void;
   habitsCompleted: number;
   totalHabits: number;
   identityGain: number;
@@ -16,8 +17,21 @@ interface DaySummaryModalProps {
   dailyExpense?: number;
 }
 
-export const DaySummaryModal: React.FC<DaySummaryModalProps> = ({ isOpen, onConfirm, onCancel, habitsCompleted, totalHabits, identityGain, dailyIncome = 0, dailyExpense = 0 }) => {
+export const DaySummaryModal: React.FC<DaySummaryModalProps> = ({ isOpen, onConfirm, onCancel, onCloseBusinessDay, habitsCompleted, totalHabits, identityGain, dailyIncome = 0, dailyExpense = 0 }) => {
+  const [rolloverTasks, setRolloverTasks] = React.useState(true);
   const percentage = totalHabits > 0 ? Math.round((habitsCompleted / totalHabits) * 100) : 0;
+
+  const handleCloseBusinessDay = () => {
+    onCloseBusinessDay();
+    onCancel();
+  };
+
+  const handleConfirmEndDay = () => {
+    if (rolloverTasks) {
+      onCloseBusinessDay();
+    }
+    onConfirm();
+  };
 
   const ariaSystemPrompt = buildDaySummaryPrompt({ habitsCompleted, totalHabits, identityGain, dailyIncome, dailyExpense, percentage });
   const { insight: ariaInsight, isLoading: ariaLoading, error: ariaError } = useAriaInsight(
@@ -127,6 +141,28 @@ export const DaySummaryModal: React.FC<DaySummaryModalProps> = ({ isOpen, onConf
                </div>
             </div>
 
+            {/* Rollover Tasks Toggle */}
+            <div className="col-span-2 bg-slate-900 p-4 rounded-xl border border-slate-800 flex justify-between items-center hover:border-slate-700 transition-colors">
+               <div className="flex items-center gap-3">
+                  <div className="bg-slate-850 p-2 rounded-xl text-amber-500">
+                     <Briefcase className="w-4 h-4" />
+                  </div>
+                  <div>
+                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Planificación de Tareas</span>
+                     <span className="text-[10px] text-slate-500">Mover pendientes de hoy a mañana al cerrar</span>
+                  </div>
+               </div>
+               <label className="relative inline-flex items-center cursor-pointer select-none">
+                  <input 
+                     type="checkbox" 
+                     checked={rolloverTasks} 
+                     onChange={e => setRolloverTasks(e.target.checked)} 
+                     className="sr-only peer" 
+                  />
+                  <div className="w-9 h-5 bg-slate-850 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+               </label>
+            </div>
+
             {/* ARIA Insight */}
             <div className="col-span-2">
               <AriaInsightBadge
@@ -140,12 +176,24 @@ export const DaySummaryModal: React.FC<DaySummaryModalProps> = ({ isOpen, onConf
          </div>
 
          {/* FOOTER ACTIONS */}
-         <div className="relative z-10 p-6 pt-0 flex gap-4">
-            <button onClick={onCancel} className="flex-1 py-4 text-xs font-bold text-slate-500 hover:text-white hover:bg-slate-800 rounded-xl transition-colors">
+         <div className="relative z-10 p-6 pt-0 flex flex-col gap-2">
+            <div className="flex gap-2">
+               <button 
+                  onClick={handleCloseBusinessDay} 
+                  className="flex-1 py-3 bg-amber-500/10 text-amber-500 hover:bg-amber-500 hover:text-slate-900 border border-amber-500/20 rounded-xl font-black text-[10px] uppercase tracking-wider transition-all"
+                  title="Mueve tus tareas pendientes de hoy para mañana y cierra la jornada de trabajo"
+               >
+                  Cerrar Jornada
+               </button>
+               <button 
+                  onClick={handleConfirmEndDay} 
+                  className={`flex-[2] text-black py-3 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg transition-all active:scale-95 hover:scale-[1.01] ${percentage >= 90 ? 'bg-yellow-400 hover:bg-yellow-300' : percentage >= 60 ? 'bg-blue-500 hover:bg-blue-400 text-white' : 'bg-red-500 hover:bg-red-400 text-white'}`}
+               >
+                  Cerrar Día
+               </button>
+            </div>
+            <button onClick={onCancel} className="w-full py-2 text-[10px] font-bold text-slate-500 hover:text-slate-300 rounded-xl transition-colors">
                VOLVER
-            </button>
-            <button onClick={onConfirm} className={`flex-[2] text-black py-4 rounded-xl font-black text-xs uppercase tracking-widest shadow-lg transition-all active:scale-95 hover:scale-[1.02] ${percentage >= 90 ? 'bg-yellow-400 hover:bg-yellow-300' : percentage >= 60 ? 'bg-blue-500 hover:bg-blue-400 text-white' : 'bg-red-500 hover:bg-red-400 text-white'}`}>
-               CONFIRMAR CIERRE
             </button>
          </div>
       </div>

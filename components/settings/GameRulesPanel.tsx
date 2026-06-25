@@ -17,6 +17,8 @@ export const GameRulesPanel: React.FC<GameRulesPanelProps> = ({ gameRules, updat
   const [maxDailyTacticPoints, setMaxDailyTacticPoints] = useState(gameRules?.maxDailyTacticPoints || 20);
   const [penaltyMissedDay, setPenaltyMissedDay] = useState(gameRules?.penaltyMissedDay || 25);
   const [penaltyAntiHabit, setPenaltyAntiHabit] = useState(gameRules?.penaltyAntiHabit || 10);
+  const [showClients, setShowClients] = useState(gameRules?.showClients !== false);
+  const [showCognitiveLoad, setShowCognitiveLoad] = useState(gameRules?.showCognitiveLoad !== false);
 
   const handleSaveRules = () => {
      if (updateGameRules) {
@@ -28,9 +30,11 @@ export const GameRulesPanel: React.FC<GameRulesPanelProps> = ({ gameRules, updat
            pointsPerAddNote: Number(pointsPerAddNote),
            maxDailyTacticPoints: Number(maxDailyTacticPoints),
            penaltyMissedDay: Number(penaltyMissedDay),
-           penaltyAntiHabit: Number(penaltyAntiHabit)
+           penaltyAntiHabit: Number(penaltyAntiHabit),
+           showClients,
+           showCognitiveLoad
         });
-        alert("Configuración de Balance actualizada.");
+        alert("Configuración de Balance y UI actualizada.");
      }
   };
 
@@ -40,8 +44,8 @@ export const GameRulesPanel: React.FC<GameRulesPanelProps> = ({ gameRules, updat
             <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4"> 
                 <div className="p-3 bg-indigo-50 rounded-xl text-indigo-600"><Gamepad2 className="w-6 h-6" /></div> 
                 <div> 
-                    <h2 className="text-lg font-black text-slate-800 uppercase tracking-tight">Balance del Juego</h2> 
-                    <p className="text-xs text-slate-400 font-medium">Configura todo el sistema de puntos y recompensas.</p> 
+                    <h2 className="text-lg font-black text-slate-800 uppercase tracking-tight">Configuración de Balance & UI</h2> 
+                    <p className="text-xs text-slate-400 font-medium">Configura todo el sistema de puntos, recompensas y visualización de la interfaz.</p> 
                 </div> 
             </div> 
             <div className="space-y-6"> 
@@ -90,9 +94,38 @@ export const GameRulesPanel: React.FC<GameRulesPanelProps> = ({ gameRules, updat
                         </div> 
                     </div> 
                 </div> 
+                <div className="p-4 bg-indigo-50/50 rounded-xl border border-indigo-100"> 
+                    <h4 className="text-xs font-black text-indigo-600 uppercase tracking-widest mb-4">Preferencias de Interfaz</h4> 
+                    <div className="space-y-4">
+                        <label className="flex items-start gap-3 cursor-pointer select-none">
+                            <input 
+                                type="checkbox" 
+                                checked={showClients} 
+                                onChange={e => setShowClients(e.target.checked)} 
+                                className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 mt-1 cursor-pointer" 
+                            />
+                            <div>
+                                <span className="text-xs font-bold text-slate-700 block">Mostrar Clientes (Agencia)</span>
+                                <span className="text-[10px] text-slate-400 block font-medium">Habilita o deshabilita la visualización de los slots de clientes en el panel central.</span>
+                            </div>
+                        </label>
+                        <label className="flex items-start gap-3 cursor-pointer select-none">
+                            <input 
+                                type="checkbox" 
+                                checked={showCognitiveLoad} 
+                                onChange={e => setShowCognitiveLoad(e.target.checked)} 
+                                className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 mt-1 cursor-pointer" 
+                            />
+                            <div>
+                                <span className="text-xs font-bold text-slate-700 block">Mostrar Carga Cognitiva (Lastre)</span>
+                                <span className="text-[10px] text-slate-400 block font-medium">Habilita o deshabilita el panel de medición y quema de backlog.</span>
+                            </div>
+                        </label>
+                    </div>
+                </div> 
             </div> 
             <div className="mt-8 pt-6 border-t border-slate-100 flex justify-end"> 
-                <button onClick={handleSaveRules} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-xl text-xs uppercase tracking-wide transition-all shadow-lg shadow-indigo-200 active:scale-95 flex items-center gap-2"> <Save className="w-4 h-4" /> Guardar Balance </button> 
+                <button onClick={handleSaveRules} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-xl text-xs uppercase tracking-wide transition-all shadow-lg shadow-indigo-200 active:scale-95 flex items-center gap-2"> <Save className="w-4 h-4" /> Guardar Cambios </button> 
             </div> 
         </div> 
     </div>

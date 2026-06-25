@@ -4,12 +4,15 @@ import { IdentityChronicle } from './IdentityChronicle';
 import { ConquestMap } from './ConquestMap';
 import { Headquarters } from './Headquarters';
 import { TheEngine } from './TheEngine';
-import { DailyGauge } from './DailyGauge'; 
-import { TaskTactics } from './TaskTactics'; 
+import { DailyGauge } from './DailyGauge';
+import { TaskTactics } from './TaskTactics';
 import { DashboardWidget } from './DashboardWidget';
+import { RoutineWidget } from './widgets/RoutineWidget';
+import { TasksPreviewWidget } from './widgets/TasksPreviewWidget';
+import { FinanceSummaryWidget } from './widgets/FinanceSummaryWidget';
 import { ModalExpanded } from './ModalExpanded';
 import { GoalTacticalView } from './GoalTacticalView';
-import { LayoutDashboard, Plus, Check } from 'lucide-react';
+import { LayoutDashboard, Plus, Check, Settings } from 'lucide-react';
 import { SoundService } from '../services/soundService';
 import { ConfettiService } from '../services/confettiService';
 import { LifeGameHook } from '../hooks/useLifeGame';
@@ -17,6 +20,17 @@ import { LifeGameHook } from '../hooks/useLifeGame';
 interface DashboardGridProps {
   game: LifeGameHook;
 }
+
+const WIDGET_LABELS: Record<string, string> = {
+  IDENTITY: 'Identidad',
+  GAUGE: 'Progreso',
+  MAP: 'Mapa de Conquista',
+  HQ: 'Cuartel General',
+  ENGINE: 'Motor Diario',
+  ROUTINE: 'Rutina',
+  TASKS_PREVIEW: 'Tareas de Hoy',
+  FINANCE_SUMMARY: 'Resumen Financiero',
+};
 
 export const DashboardGrid: React.FC<DashboardGridProps> = ({ game }) => {
   const { state, setState, levels, setLevels, habits, setHabits, antiHabits, setAntiHabits } = game;
@@ -105,7 +119,14 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({ game }) => {
   // -- RENDERER --
   const renderWidgetContent = (type: string, isCompact: boolean) => {
     switch(type) {
-      case 'IDENTITY': return <IdentityChronicle score={state.identityScore} history={state.history} isCompact={isCompact} dayLog={state.dayLog} />;
+      case 'IDENTITY': return <IdentityChronicle 
+          score={state.identityScore} 
+          history={state.history} 
+          isCompact={isCompact} 
+          dayLog={state.dayLog} 
+          pomodorosCompleted={state.routine?.blocksCompleted || 0}
+          morningRoutineCompleted={state.morningRoutineCompleted}
+      />;
       case 'GAUGE': return <DailyGauge percentage={game.dailyProgress} isCompact={isCompact} />;
       case 'TACTICS': return <TaskTactics 
           game={game} isCompact={isCompact} 
@@ -129,8 +150,10 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({ game }) => {
              setState((p: any) => ({...p, clientSlots: p.clientSlots.map((s: any) => s.id === id ? { ...s, isOccupied: !!name, clientName: name } : s)}));
           }}
           isCompact={isCompact}
+          showClients={state.gameRules?.showClients !== false}
+          showCognitiveLoad={state.gameRules?.showCognitiveLoad !== false}
         />;
-      case 'ENGINE': return <TheEngine 
+      case 'ENGINE': return <TheEngine
           habits={habits} antiHabits={antiHabits}
           onToggleCheck={(hid, idx, x, y) => {
              SoundService.play('CLICK');
@@ -148,8 +171,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({ game }) => {
           onEditHabit={(id, l, c, i) => setHabits((p: any) => p.map((h: any) => h.id === id ? {...h, label: l, checklist: c, icon: i || h.icon} : h))}
           onAddHabit={() => setHabits((p: any) => [...p, {id: Date.now().toString(), label: 'Nuevo Hábito', icon: 'STAR', completed: false, streak: 0, mastered: false, checklist: [{label:'Tarea', completed: false}]}])}
           onDeleteHabit={game.deleteHabit}
-          onCommitAntiHabit={(id) => { 
-             SoundService.play('DAMAGE'); 
+          onCommitAntiHabit={(id) => {
+             SoundService.play('DAMAGE');
              setAntiHabits((p: any) => p.map((ah: any) => ah.id === id ? {...ah, count: ah.count + 1, lastCommitted: Date.now()} : ah));
              const ah = antiHabits.find((a: any) => a.id === id); if(ah) game.updateIdentity(-ah.penalty);
           }}
@@ -158,12 +181,39 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({ game }) => {
           onDeleteAntiHabit={game.deleteAntiHabit}
           isCompact={isCompact}
         />;
+      case 'ROUTINE': return <RoutineWidget
+          routine={state.routine}
+          isCompact={isCompact}
+        />;
+      case 'TASKS_PREVIEW': return <TasksPreviewWidget
+          taskBlocks={state.taskBlocks}
+          isCompact={isCompact}
+        />;
+      case 'FINANCE_SUMMARY': return <FinanceSummaryWidget
+          walletBalance={state.walletBalance}
+          totalSavings={game.totalSavings}
+          totalActiveDebt={game.totalActiveDebt}
+          dailyIncome={game.dailyFinancials.income}
+          dailyExpense={game.dailyFinancials.expense}
+          isCompact={isCompact}
+        />;
       default: return null;
     }
   };
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-4 md:space-y-6 animate-fade-in relative">
+       
+       {/* FLOATING CUSTOMIZATION FAB (Zero-layout space) */}
+       {!isEditMode && (
+         <button 
+           onClick={() => { setIsEditMode(true); SoundService.play('CLICK'); }}
+           className="fixed bottom-24 right-6 z-50 w-12 h-12 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-lg hover:bg-slate-800 transition-all hover:scale-105 active:scale-95 group border border-slate-700/50"
+           title="Personalizar distribución y ocultar/mostrar paneles del Inicio"
+         >
+           <Settings className="w-5 h-5 group-hover:rotate-45 transition-transform duration-300" />
+         </button>
+       )}
        
        {/* EXPANDED MODAL */}
        <ModalExpanded isOpen={!!expandedWidgetId} onClose={() => setExpandedWidgetId(null)}>
@@ -172,21 +222,28 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({ game }) => {
 
        {/* GRID */}
        <div className={`grid grid-cols-12 gap-4 md:gap-6 pb-20 md:grid flex overflow-x-auto snap-x snap-mandatory no-scrollbar md:overflow-visible ${resizingWidget ? 'cursor-ew-resize select-none' : ''}`}>
-           {state.dashboardLayout.map((widget: any, index: number) => (
-              <DashboardWidget 
-                key={widget.id} 
-                widget={widget} 
-                index={index} 
-                isEditMode={isEditMode} 
-                onDragStart={handleDragStart} 
-                onDragEnter={handleDragEnter} 
-                onToggleVisibility={toggleVisibility} 
-                onResizeStart={startResizing} 
-                onClick={(w) => { if(!isEditMode && w.colSpan <= 3) { setExpandedWidgetId(w.id); SoundService.play('HOVER'); } }}
-              >
-                 {renderWidgetContent(widget.type, widget.colSpan <= 3)}
-              </DashboardWidget>
-           ))}
+           {state.dashboardLayout.map((widget: any, index: number) => {
+              const isHqHiddenBySettings = widget.type === 'HQ' && 
+                state.gameRules?.showClients === false && 
+                state.gameRules?.showCognitiveLoad === false;
+              if (isHqHiddenBySettings && !isEditMode) return null;
+
+              return (
+                <DashboardWidget 
+                  key={widget.id} 
+                  widget={widget} 
+                  index={index} 
+                  isEditMode={isEditMode} 
+                  onDragStart={handleDragStart} 
+                  onDragEnter={handleDragEnter} 
+                  onToggleVisibility={toggleVisibility} 
+                  onResizeStart={startResizing} 
+                  onClick={(w) => { if(!isEditMode && w.colSpan <= 3) { setExpandedWidgetId(w.id); SoundService.play('HOVER'); } }}
+                >
+                   {renderWidgetContent(widget.type, widget.colSpan <= 3)}
+                </DashboardWidget>
+              );
+           })}
            
            {/* EMPTY STATE */}
            {!state.dashboardLayout.some((w: any) => w.isVisible) && !isEditMode && (
@@ -216,7 +273,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({ game }) => {
                <div className="text-center md:text-left"><h3 className="text-lg font-black text-slate-800 uppercase tracking-tight">Constructor de Interfaz</h3><p className="text-xs text-slate-500">Arrastra para reordenar. (Resize solo en Desktop)</p></div>
                <div className="flex gap-2 flex-wrap justify-center">
                   {state.dashboardLayout.filter((w: any) => !w.isVisible).map((w: any) => (
-                     <button key={w.id} onClick={() => toggleVisibility(w.id)} className="px-4 py-3 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-xs flex items-center gap-2 border border-indigo-100 shadow-sm hover:bg-indigo-100"><Plus className="w-4 h-4" /> {w.type}</button>
+                     <button key={w.id} onClick={() => toggleVisibility(w.id)} className="px-4 py-3 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-xs flex items-center gap-2 border border-indigo-100 shadow-sm hover:bg-indigo-100"><Plus className="w-4 h-4" /> {WIDGET_LABELS[w.type] ?? w.type}</button>
                   ))}
                   <button onClick={() => { setIsEditMode(false); SoundService.play('SUCCESS'); }} className="px-8 py-3 bg-black text-white rounded-xl font-bold uppercase tracking-widest text-xs flex items-center gap-2 hover:scale-105 transition-transform"><Check className="w-4 h-4" /> Guardar</button>
                </div>

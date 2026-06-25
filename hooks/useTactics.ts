@@ -63,7 +63,7 @@ export const createTacticsActions = (ctx: TacticsContext) => {
   const { setState, taskBlocks, taskPresets, timeAgenda, gameRules, updateIdentity, createLog } = ctx;
 
   return {
-    addTacticBlock: (title: string, section: 'TODAY' | 'POSTPONED', category: TaskCategory, iconKey?: string, color?: string) => {
+    addTacticBlock: (title: string, section: 'TODAY' | 'POSTPONED' | 'TOMORROW', category: TaskCategory, iconKey?: string, color?: string) => {
       const isWeb = category === 'PAGINAS WEBS';
       
       const newBlock: SimpleTaskBlock = {
@@ -335,12 +335,17 @@ export const createTacticsActions = (ctx: TacticsContext) => {
         )
       })),
 
-    moveBlock: (id: string, section: 'TODAY' | 'POSTPONED') =>
+    moveBlock: (id: string, section: 'TODAY' | 'POSTPONED' | 'TOMORROW') =>
       setState(p => ({ 
         ...p, 
         taskBlocks: p.taskBlocks.map((b: SimpleTaskBlock) => 
           b.id === id 
-            ? { ...b, section, priorityType: section === 'POSTPONED' ? undefined : b.priorityType, priorityLevel: section === 'POSTPONED' ? undefined : b.priorityLevel } 
+            ? { 
+                ...b, 
+                section, 
+                priorityType: (section === 'POSTPONED' || section === 'TOMORROW') ? undefined : b.priorityType, 
+                priorityLevel: (section === 'POSTPONED' || section === 'TOMORROW') ? undefined : b.priorityLevel 
+              } 
             : b
         ) 
       })),
@@ -672,6 +677,116 @@ export const createTacticsActions = (ctx: TacticsContext) => {
           ...prev,
           taskBlocks: newBlocks,
           tacticalNotes: [scopeNote, ...(prev.tacticalNotes || [])]
+        };
+      });
+      SoundService.play('SUCCESS');
+    },
+
+    moveTaskToSection: (blockId: string, taskId: string, targetSection: 'TODAY' | 'POSTPONED' | 'TOMORROW') => {
+      setState(prev => {
+        // 1. Find the source block and task
+        const sourceBlock = prev.taskBlocks.find((b: SimpleTaskBlock) => b.id === blockId);
+        if (!sourceBlock) return prev;
+
+        let taskToMove: SimpleTaskItem | undefined;
+        let stageName: string | undefined;
+        let stageEmoji: string | undefined;
+        let stageColor: string | undefined;
+
+        // Try to find the task in ungrouped tasks
+        const ungroupedTaskIdx = sourceBlock.tasks.findIndex(t => t.id === taskId);
+        if (ungroupedTaskIdx !== -1) {
+          taskToMove = sourceBlock.tasks[ungroupedTaskIdx];
+        } else if (sourceBlock.stages) {
+          // Try to find it in stages
+          sourceBlock.stages.forEach(s => {
+            const idx = s.tasks.findIndex(t => t.id === taskId);
+            if (idx !== -1) {
+              taskToMove = s.tasks[idx];
+              stageName = s.name;
+              stageEmoji = s.emoji;
+              stageColor = s.color;
+            }
+          });
+        }
+
+        if (!taskToMove) return prev;
+
+        // 2. Remove the task from the source block
+        const nextBlocks = prev.taskBlocks.map((b: SimpleTaskBlock) => {
+          if (b.id !== blockId) return b;
+          return {
+            ...b,
+            tasks: b.tasks.filter(t => t.id !== taskId),
+            stages: b.stages?.map(s => ({
+              ...s,
+              tasks: s.tasks.filter(t => t.id !== taskId)
+            }))
+          };
+        });
+
+        // 3. Find if there's an existing target block in targetSection with the same title & category
+        let targetBlock = nextBlocks.find((b: SimpleTaskBlock) => 
+          b.title === sourceBlock.title && 
+          b.category === sourceBlock.category && 
+          b.section === targetSection &&
+          !b.hibernated
+        );
+
+        if (targetBlock) {
+          // Ensure target block tasks array exists
+          if (!targetBlock.tasks) targetBlock.tasks = [];
+          
+          if (stageName) {
+            if (!targetBlock.stages) targetBlock.stages = [];
+            let targetStage = targetBlock.stages.find(s => s.name === stageName);
+            if (!targetStage) {
+              targetStage = {
+                id: `st_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+                name: stageName,
+                emoji: stageEmoji || '📋',
+                color: stageColor || 'indigo',
+                allocatedHours: 1,
+                tasks: [],
+                totalTimeSpent: 0,
+                order: targetBlock.stages.length
+              };
+              targetBlock.stages.push(targetStage);
+            }
+            targetStage.tasks = [...targetStage.tasks, taskToMove];
+          } else {
+            targetBlock.tasks = [...targetBlock.tasks, taskToMove];
+          }
+        } else {
+          // Create a new target block in targetSection
+          const newBlockId = `tb_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+          targetBlock = {
+            id: newBlockId,
+            title: sourceBlock.title,
+            section: targetSection,
+            category: sourceBlock.category,
+            iconKey: sourceBlock.iconKey,
+            color: sourceBlock.color,
+            tasks: stageName ? [] : [taskToMove],
+            stages: stageName ? [
+              {
+                id: `st_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+                name: stageName,
+                emoji: stageEmoji || '📋',
+                color: stageColor || 'indigo',
+                allocatedHours: 1,
+                tasks: [taskToMove],
+                totalTimeSpent: 0,
+                order: 0
+              }
+            ] : []
+          };
+          nextBlocks.push(targetBlock);
+        }
+
+        return {
+          ...prev,
+          taskBlocks: nextBlocks
         };
       });
       SoundService.play('SUCCESS');

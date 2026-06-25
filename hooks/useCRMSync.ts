@@ -50,18 +50,9 @@ export const useCRMSync = (setState: SetState) => {
       const q = query(collection(db, 'crm'), where('stage', 'in', ACTIVE_STAGES));
 
       unsubFirestore = onSnapshot(q, snap => {
-        // Build one block per client with the full funnel as tasks
+        // Build one block per client with empty tasks (we only need the client name/block itself)
         const crmBlocks: SimpleTaskBlock[] = snap.docs.map(d => {
           const data = d.data();
-          const currentStageIdx = STAGE_FUNNEL.findIndex(s => s.key === data.stage);
-
-          const tasks: SimpleTaskItem[] = STAGE_FUNNEL.map((s, idx) => ({
-            id: `crm_${d.id}_${s.key}`,
-            text: s.label,
-            isCompleted: idx <= currentStageIdx,
-            source: 'CRM',
-          }));
-
           return {
             id: `crm_client_${d.id}`,
             title: `👾 ${data.name}`,
@@ -69,17 +60,47 @@ export const useCRMSync = (setState: SetState) => {
             category: 'EMPRESA',
             iconKey: 'Briefcase',
             color: 'indigo',
-            tasks,
+            tasks: [],
             stages: [],
           };
         });
 
         setStateRef.current((prev: GameState) => {
-          // Remove all CRM blocks (old single block + new per-client blocks), keep everything else
-          const otherBlocks = prev.taskBlocks.filter(b =>
-            !b.id.startsWith('crm_client_') && b.id !== 'crm_clients_block'
-          );
-          return { ...prev, taskBlocks: [...crmBlocks, ...otherBlocks] };
+          // 1. Create a copy of existing blocks
+          let nextBlocks = [...prev.taskBlocks];
+
+          // 2. Update existing blocks in place or mark them for removal if no longer active in CRM
+          nextBlocks = nextBlocks.map(existingBlock => {
+            if (existingBlock.id.startsWith('crm_client_') || existingBlock.id === 'crm_clients_block') {
+              const newBlock = crmBlocks.find(b => b.id === existingBlock.id);
+              if (newBlock) {
+                // Keep manual tasks added locally, filter out old synced stage tasks
+                const manualTasks = existingBlock.tasks.filter(t => t.source !== 'CRM');
+                const mergedTasks = [...manualTasks, ...newBlock.tasks];
+
+                return {
+                  ...existingBlock,
+                  ...newBlock,
+                  tasks: mergedTasks,
+                  section: existingBlock.section, // Explicitly keep section
+                  hibernated: existingBlock.hibernated, // Explicitly keep hibernated
+                  priorityType: existingBlock.priorityType, // Explicitly keep priorityType
+                  priorityLevel: existingBlock.priorityLevel, // Explicitly keep priorityLevel
+                  dueDate: existingBlock.dueDate, // Explicitly keep dueDate
+                };
+              } else {
+                // Remove block if no longer active in CRM
+                return null;
+              }
+            }
+            return existingBlock;
+          }).filter((b): b is SimpleTaskBlock => b !== null);
+
+          // 3. Find brand new CRM blocks and append them at the end
+          const existingIds = new Set(nextBlocks.map(b => b.id));
+          const newCrmBlocks = crmBlocks.filter(b => !existingIds.has(b.id));
+
+          return { ...prev, taskBlocks: [...nextBlocks, ...newCrmBlocks] };
         });
 
         if (!snap.metadata.fromCache) {

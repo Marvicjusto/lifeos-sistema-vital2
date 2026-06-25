@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react';
 import {
   Plus, Check, Trash2, Edit2, ChevronDown, ChevronRight,
   Repeat, CalendarDays, ArrowRightLeft, GripVertical,
-  Ghost, Briefcase, Play, Pause, Clock, Flag, AlertTriangle, Globe, EyeOff, Eye, Snowflake
+  Ghost, Briefcase, Play, Pause, Clock, Flag, AlertTriangle, Globe, EyeOff, Eye, Snowflake,
+  Cloud, Sun, Moon
 } from 'lucide-react';
 import { SimpleTaskBlock, SimpleTaskItem, TaskCategoryDef, TaskPreset } from '../../types';
 import { extractEmoji } from '../../services/geminiService';
@@ -14,12 +15,12 @@ import { TacticBlockEditorModal } from './modals/TacticBlockEditorModal';
 interface TaskBlockListProps {
   blocks: SimpleTaskBlock[];
   taskCategories: TaskCategoryDef[];
-  activeSection: 'TODAY' | 'POSTPONED';
+  activeSection: 'TODAY' | 'POSTPONED' | 'TOMORROW';
   activeFilter: string;
   presets?: TaskPreset[];
-  onCreateBlock: (title: string, section: 'TODAY' | 'POSTPONED', category: string, icon: string, color: string) => void;
+  onCreateBlock: (title: string, section: 'TODAY' | 'POSTPONED' | 'TOMORROW', category: string, icon: string, color: string) => void;
   onDeleteBlock: (id: string) => void;
-  onMoveBlock: (id: string, section: 'TODAY' | 'POSTPONED') => void;
+  onMoveBlock: (id: string, section: 'TODAY' | 'POSTPONED' | 'TOMORROW') => void;
   onReorderBlocks?: (fromId: string, toId: string) => void;
   onAddTask: (blockId: string, text: string, categoryName?: string, categoryEmoji?: string, categoryColor?: string) => void;
   onDeleteTask: (blockId: string, taskId: string) => void;
@@ -35,6 +36,7 @@ interface TaskBlockListProps {
   onAddTaskToStage?: (blockId: string, stageId: string, text: string) => void;
   onConvertToWebProject?: (blockId: string) => void;
   onHibernateBlock?: (id: string) => void;
+  onMoveTaskToSection?: (blockId: string, taskId: string, section: 'TODAY' | 'POSTPONED' | 'TOMORROW') => void;
   hibernatedBlocks?: SimpleTaskBlock[];
   AVAILABLE_ICONS: any;
 }
@@ -67,6 +69,7 @@ export const TaskBlockList: React.FC<TaskBlockListProps> = ({
   onStartStageTimer, onStopStageTimer, onToggleStageTask, onAddTaskToStage,
   onConvertToWebProject,
   onHibernateBlock,
+  onMoveTaskToSection,
   hibernatedBlocks,
   AVAILABLE_ICONS
 }) => {
@@ -278,7 +281,15 @@ export const TaskBlockList: React.FC<TaskBlockListProps> = ({
               <div className="opacity-0 group-hover:opacity-100 transition-all duration-200 absolute right-0 -top-12 z-30 scale-90 group-hover:scale-100 pointer-events-none group-hover:pointer-events-auto">
                 <div className="absolute -bottom-6 left-0 right-0 h-6 bg-transparent" />
                 <div className="flex gap-1 bg-white/95 backdrop-blur-md p-1.5 rounded-xl shadow-md border border-slate-200">
-                  <button onClick={(e) => { e.stopPropagation(); onMoveBlock(block.id, activeSection === 'TODAY' ? 'POSTPONED' : 'TODAY'); }} className="p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 rounded-lg transition-colors" title="Mover"><ArrowRightLeft className="w-4 h-4" /></button>
+                  {activeSection !== 'TOMORROW' && (
+                    <button onClick={(e) => { e.stopPropagation(); onMoveBlock(block.id, 'TOMORROW'); }} className="p-1.5 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" title="Mover a Mañana"><Cloud className="w-4 h-4" /></button>
+                  )}
+                  {activeSection !== 'POSTPONED' && (
+                    <button onClick={(e) => { e.stopPropagation(); onMoveBlock(block.id, 'POSTPONED'); }} className="p-1.5 text-slate-400 hover:text-purple-500 hover:bg-purple-50 rounded-lg transition-colors" title="Posponer (Sin fecha)"><Moon className="w-4 h-4" /></button>
+                  )}
+                  {activeSection !== 'TODAY' && (
+                    <button onClick={(e) => { e.stopPropagation(); onMoveBlock(block.id, 'TODAY'); }} className="p-1.5 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-colors" title="Mover a Hoy"><Sun className="w-4 h-4" /></button>
+                  )}
                   <button onClick={(e) => { e.stopPropagation(); setEditingBlock(block); }} className="p-1.5 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-colors" title="Editar"><Edit2 className="w-4 h-4" /></button>
                   <button onClick={(e) => { e.stopPropagation(); onHibernateBlock?.(block.id); SoundService.play('CLICK'); }} className="p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 rounded-lg transition-colors" title="Hibernar"><EyeOff className="w-4 h-4" /></button>
                   <button onClick={(e) => { e.stopPropagation(); onDeleteBlock(block.id); }} className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar"><Trash2 className="w-4 h-4" /></button>
@@ -506,6 +517,7 @@ export const TaskBlockList: React.FC<TaskBlockListProps> = ({
                                         <div className={`w-4 h-4 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${task.isCompleted ? 'border-emerald-400 bg-emerald-50' : 'border-slate-300 group-hover/item:border-indigo-500'}`}>
                                           {task.isCompleted && <Check className="w-3 h-3 text-emerald-500" />}
                                         </div>
+
                                         
                                         {/* Priority Number */}
                                         {!task.isCompleted && (isUrgent || isImportant) && (
@@ -558,6 +570,8 @@ export const TaskBlockList: React.FC<TaskBlockListProps> = ({
                               <div className={`w-4 h-4 rounded-md border-2 flex items-center justify-center transition-all shrink-0 ${task.isCompleted ? 'border-emerald-400 bg-emerald-50' : 'border-slate-300 group-hover/item:border-indigo-500'}`}>
                                 {task.isCompleted && <Check className="w-3 h-3 text-emerald-500" />}
                               </div>
+
+
 
                               {/* Priority Number */}
                               {!task.isCompleted && (isUrgent || isImportant) && (

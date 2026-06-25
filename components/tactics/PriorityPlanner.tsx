@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   GripVertical, Star, Flame, ChevronDown, ListTodo, Zap, ShieldAlert,
-  ArrowDownToLine, Clock, Target, Rocket, Sun, Check, Moon
+  ArrowDownToLine, Clock, Target, Rocket, Sun, Check, Moon, X, Play
 } from 'lucide-react';
 import { 
   DndContext, closestCorners, useSensor, useSensors, 
@@ -17,8 +17,9 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { motion, AnimatePresence } from 'framer-motion';
 
-import { SimpleTaskBlock, LifeGameHook } from '../../types';
+import { SimpleTaskBlock } from '../../types';
 import { SoundService } from '../../services/soundService';
+import { getRoutineStepStyle } from '../../utils/routineIcons';
 
 interface PriorityPlannerProps {
   game: any;
@@ -135,7 +136,7 @@ const DroppableZone = ({ id, items, children }: any) => {
   return (
     <div 
       ref={setNodeRef} 
-      className={`min-h-[520px] p-4 rounded-[32px] border-2 border-dashed transition-all duration-500 flex flex-col gap-3 ${isOver ? 'border-indigo-400 bg-indigo-50/40 shadow-inner' : 'border-slate-200 bg-slate-50/30'}`}
+      className={`min-h-[640px] p-4 rounded-[32px] border-2 border-dashed transition-all duration-500 flex flex-col gap-3 ${isOver ? 'border-indigo-400 bg-indigo-50/40 shadow-inner' : 'border-slate-200 bg-slate-50/30'}`}
     >
       <AnimatePresence mode="popLayout">
         {items.length === 0 ? (
@@ -163,6 +164,31 @@ const DroppableZone = ({ id, items, children }: any) => {
 
 export const PriorityPlanner: React.FC<PriorityPlannerProps> = ({ game }) => {
   const { state: { taskBlocks }, setPriorityOrder, moveBlock } = game;
+
+  // --- ROUTINE MODAL STATE & TRIGGER ---
+  const [showRoutineModal, setShowRoutineModal] = useState(false);
+  const routine = game.state.routine || {
+    phase: 'IDLE',
+    customSteps: []
+  };
+
+  useEffect(() => {
+    const sessionDismissed = sessionStorage.getItem('dismissed_routine_prompt');
+    if (routine.phase === 'IDLE' && !sessionDismissed) {
+      setShowRoutineModal(true);
+    }
+  }, [routine.phase]);
+
+  const handleStartRoutine = () => {
+    setShowRoutineModal(false);
+    game.startRoutinePrep();
+  };
+
+  const handleCloseRoutineModal = () => {
+    sessionStorage.setItem('dismissed_routine_prompt', 'true');
+    setShowRoutineModal(false);
+    SoundService.play('CLICK');
+  };
 
   // --- ELITE AUDIT STATE ---
   const [isAuditing, setIsAuditing] = useState(false);
@@ -346,6 +372,59 @@ export const PriorityPlanner: React.FC<PriorityPlannerProps> = ({ game }) => {
     >
       <div className="flex flex-col gap-6 px-6 pb-32 pt-0 animate-fade-in max-w-7xl mx-auto w-full">
         
+        {/* ROUTINE TRIGGER MODAL */}
+        <AnimatePresence>
+          {showRoutineModal && (
+            <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+              <motion.div 
+                initial={{ scale: 0.95, opacity: 0, y: 15 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.95, opacity: 0, y: -15 }}
+                className="bg-slate-900 border border-white/10 rounded-[32px] p-8 max-w-sm w-full text-center relative shadow-2xl overflow-hidden"
+              >
+                {/* Decorative background glow */}
+                <div className="absolute -top-12 -left-12 w-32 h-32 bg-orange-500/20 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-12 -right-12 w-32 h-32 bg-red-500/20 rounded-full blur-3xl pointer-events-none" />
+
+                <button 
+                  onClick={handleCloseRoutineModal}
+                  className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white rounded-full transition-all"
+                  title="Cerrar"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                <div className="flex flex-col items-center gap-6 mt-4">
+                  <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/20 relative group">
+                    <Flame className="w-8 h-8 text-white fill-white/10 animate-pulse" />
+                  </div>
+                  
+                  <div>
+                    <h2 className="text-2xl font-black text-white uppercase tracking-tight">Rutina de Poder</h2>
+                  </div>
+
+                  <div className="w-full flex flex-col gap-3 mt-2">
+                    <button 
+                      onClick={handleStartRoutine}
+                      className="w-full py-4 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-750 text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg shadow-orange-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
+                    >
+                      <Play className="w-4 h-4 text-white fill-current" />
+                      Comenzar
+                    </button>
+                    
+                    <button 
+                      onClick={handleCloseRoutineModal}
+                      className="w-full py-2 text-slate-500 hover:text-slate-350 font-bold uppercase text-[9px] tracking-wider transition-all text-center"
+                    >
+                      Saltar por ahora
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
         {/* AUDIT MODAL */}
         <AnimatePresence mode="wait">
           {isAuditing && currentTask && (
@@ -477,7 +556,20 @@ export const PriorityPlanner: React.FC<PriorityPlannerProps> = ({ game }) => {
                 <Flame className="w-8 h-8" />
               </div>
               <div>
-                <h2 className="text-3xl font-black text-white uppercase tracking-tight leading-none mb-2">Planificación de Élite</h2>
+                <div className="flex items-center gap-4 mb-2">
+                  <h2 className="text-3xl font-black text-white uppercase tracking-tight leading-none">Planificación de Élite</h2>
+                  <button
+                    onClick={() => {
+                      sessionStorage.removeItem('dismissed_routine_prompt');
+                      setShowRoutineModal(true);
+                    }}
+                    className="px-3 py-1.5 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white text-[10px] font-black uppercase tracking-wider rounded-xl shadow-lg shadow-orange-500/25 active:scale-95 transition-all flex items-center gap-1.5"
+                    title="Reiniciar/Simular Rutina de Poder"
+                  >
+                    <Flame className="w-3.5 h-3.5 text-white fill-current animate-pulse" />
+                    Rutina de Poder
+                  </button>
+                </div>
                 <div className="flex items-center gap-2">
                    <Target className="w-4 h-4 text-indigo-400" />
                    <p className="text-xs font-bold text-indigo-200 uppercase tracking-widest opacity-80">Cascada Dinámica de Prioridades</p>
@@ -608,7 +700,7 @@ export const PriorityPlanner: React.FC<PriorityPlannerProps> = ({ game }) => {
                <span className="text-[10px] font-black text-slate-400 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">{activeBlocks.length} TOTAL</span>
             </div>
 
-            <div className="bg-white rounded-[32px] border border-slate-200 shadow-xl shadow-slate-200/20 overflow-hidden flex flex-col h-[520px]">
+            <div className="bg-white rounded-[32px] border border-slate-200 shadow-xl shadow-slate-200/20 overflow-hidden flex flex-col h-[640px]">
               <div className="overflow-y-auto p-4 custom-scrollbar flex flex-col gap-2">
                 {backpackBlocks.length === 0 ? (
                   <div className="py-20 flex flex-col items-center justify-center text-slate-300 italic text-sm font-medium">
@@ -646,17 +738,6 @@ export const PriorityPlanner: React.FC<PriorityPlannerProps> = ({ game }) => {
               </div>
             </div>
 
-            <div className="bg-indigo-50 p-6 rounded-3xl border border-indigo-100 flex items-start gap-4">
-               <div className="w-10 h-10 bg-white text-indigo-500 rounded-2xl flex items-center justify-center shadow-md shrink-0">
-                  <Clock className="w-5 h-5" />
-               </div>
-               <div>
-                  <p className="text-xs font-black text-indigo-700 uppercase tracking-widest mb-1">Dato de Élite</p>
-                  <p className="text-xs font-bold text-indigo-400 leading-relaxed">
-                     Las listas que selecciones aquí aparecerán ordenadas automáticamente en tu <b>Gestión de Tiempo</b>.
-                  </p>
-               </div>
-            </div>
           </div>
         </div>
 

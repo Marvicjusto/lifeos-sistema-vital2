@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { LayoutDashboard, Zap, Wallet, Settings, LogOut, Plus, Lock, Loader2 } from 'lucide-react';
+import { LayoutDashboard, Zap, Wallet, Settings, LogOut, Plus, Lock, Loader2, Briefcase } from 'lucide-react';
 import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from './firebase';
 import { useCRMSync } from './hooks/useCRMSync';
@@ -9,6 +9,7 @@ import { FinanceView } from './components/FinanceView';
 import { SettingsView } from './components/SettingsView';
 import { DaySummaryModal } from './components/DaySummaryModal';
 import { TaskTactics } from './components/TaskTactics';
+import { DopamineRoutineView } from './components/tactics/DopamineRoutineView';
 import { ComboHUD } from './components/ComboHUD';
 import { RestLockout } from './components/RestLockout';
 import { BootScreen } from './components/BootScreen';
@@ -65,7 +66,7 @@ export const App: React.FC = () => {
     window.addEventListener('blockEditModalChange', handler);
     return () => window.removeEventListener('blockEditModalChange', handler);
   }, []);
-  const [activeSection, setActiveSection] = useState<'TODAY' | 'POSTPONED' | 'COMPLETED' | 'NOTES' | 'ROUTINE' | 'PLANNING'>(
+  const [activeSection, setActiveSection] = useState<'TODAY' | 'POSTPONED' | 'COMPLETED' | 'NOTES' | 'ROUTINE' | 'PLANNING' | 'TOMORROW'>(
     () => (localStorage.getItem('lt_section') as any) || 'TODAY'
   );
 
@@ -144,6 +145,7 @@ export const App: React.FC = () => {
            isOpen={isDaySummaryOpen} 
            onCancel={() => setIsDaySummaryOpen(false)} 
            onConfirm={game.confirmEndDay}
+           onCloseBusinessDay={game.closeBusinessDay}
            habitsCompleted={habits.filter(h => h.completed).length}
            totalHabits={habits.length}
            identityGain={game.calculateIdentityGain()} 
@@ -321,12 +323,18 @@ export const App: React.FC = () => {
         isOpen={isDaySummaryOpen}
         onCancel={() => setIsDaySummaryOpen(false)}
         onConfirm={game.confirmEndDay}
+        onCloseBusinessDay={game.closeBusinessDay}
         habitsCompleted={habits.filter(h => h.completed).length}
         totalHabits={habits.length}
         identityGain={game.calculateIdentityGain()}
         dailyIncome={game.dailyFinancials.income}
         dailyExpense={game.dailyFinancials.expense}
       />
+
+      {/* --- GLOBAL ROUTINE OVERLAYS (PORTALS) --- */}
+      {state.routine?.phase && state.routine.phase !== 'IDLE' && (
+        <DopamineRoutineView game={game} />
+      )}
 
     </div>
   );

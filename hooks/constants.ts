@@ -13,6 +13,9 @@ export const DEFAULT_LAYOUT: WidgetConfig[] = [
   { id: 'w3', type: 'MAP', colSpan: 12, isVisible: true, order: 2 },
   { id: 'w4', type: 'HQ', colSpan: 6, isVisible: true, order: 3 },
   { id: 'w5', type: 'ENGINE', colSpan: 6, isVisible: true, order: 4 },
+  { id: 'w6', type: 'ROUTINE', colSpan: 4, isVisible: false, order: 5 },
+  { id: 'w7', type: 'TASKS_PREVIEW', colSpan: 4, isVisible: false, order: 6 },
+  { id: 'w8', type: 'FINANCE_SUMMARY', colSpan: 4, isVisible: false, order: 7 },
 ];
 
 export const INITIAL_NOTES: NoteItem[] = [
@@ -68,7 +71,9 @@ export const DEFAULT_GAME_RULES: GameRules = {
   pointsPerAddNote: 1,
   maxDailyTacticPoints: 30,
   penaltyMissedDay: 25,
-  penaltyAntiHabit: 10
+  penaltyAntiHabit: 10,
+  showClients: true,
+  showCognitiveLoad: true
 };
 
 export const INITIAL_FINANCE_CATEGORIES = [

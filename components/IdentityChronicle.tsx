@@ -8,13 +8,25 @@ interface IdentityChronicleProps {
   history?: HistoryEntry[]; // Historical Data
   isCompact?: boolean;
   dayLog?: DayLogEntry[]; 
+  pomodorosCompleted?: number;
+  morningRoutineCompleted?: boolean;
 }
 
 type TimeFrame = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
 
-export const IdentityChronicle: React.FC<IdentityChronicleProps> = ({ score, history = [], isCompact = false, dayLog = [] }) => {
+export const IdentityChronicle: React.FC<IdentityChronicleProps> = ({ 
+  score, history = [], isCompact = false, dayLog = [], 
+  pomodorosCompleted = 0, morningRoutineCompleted = false 
+}) => {
   const [timeFrame, setTimeFrame] = useState<TimeFrame>('DAY');
   const [isLogOpen, setIsLogOpen] = useState(false);
+
+  const consistencyScore = useMemo(() => {
+    let pts = 0;
+    if (morningRoutineCompleted) pts += 30;
+    pts += Math.min(2, pomodorosCompleted) * 35;
+    return pts;
+  }, [morningRoutineCompleted, pomodorosCompleted]);
 
   // --- STATISTICAL ENGINE ---
   const calculatedStats = useMemo(() => {
@@ -24,7 +36,7 @@ export const IdentityChronicle: React.FC<IdentityChronicleProps> = ({ score, his
 
     const calculateProjection = (frame: TimeFrame): { val: number, label: string, stability: string } => {
         if (frame === 'DAY') {
-            return { val: score, label: 'Nivel Actual', stability: 'Tiempo Real' };
+            return { val: consistencyScore, label: 'Nivel Actual', stability: 'Tiempo Real' };
         }
 
         let startOfFrame = new Date(now);
@@ -153,7 +165,7 @@ export const IdentityChronicle: React.FC<IdentityChronicleProps> = ({ score, his
               
               <div className="mb-2">{info.icon}</div>
               {/* FIXED: 1 Decimal Place */}
-              <div className={`text-4xl font-black font-mono tracking-tighter ${info.color}`}>{Number(score).toFixed(1)}%</div>
+              <div className={`text-4xl font-black font-mono tracking-tighter ${info.color}`}>{Number(consistencyScore).toFixed(1)}%</div>
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Nivel Actual</div>
            </div>
         </div>
@@ -178,7 +190,7 @@ export const IdentityChronicle: React.FC<IdentityChronicleProps> = ({ score, his
                 
                 <div className="flex items-center justify-between mb-4">
                    <div className="text-[10px] font-mono text-slate-400 uppercase tracking-widest font-bold flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4" /> Nivel de Consciencia
+                      <ShieldCheck className="w-4 h-4" /> Nivel de Consistencia
                    </div>
                    <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                       {['DAY', 'WEEK', 'MONTH', 'YEAR'].map((t) => (
